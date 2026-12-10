@@ -137,3 +137,4 @@ npm start
     ├── components/              # Modal Audit, Edit Metric, AI Drawer, Toolbar
     └── App.tsx                  # Komponen utama & state management sesi
 ```
+# nitrep-v1.20
