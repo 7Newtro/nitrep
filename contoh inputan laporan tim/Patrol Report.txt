@@ -1,0 +1,102 @@
+*Patrol Report 
+Network Indonesia Timur Area Manado, 2 Oktober 2026 13: 00 WITA*
+=======================
+Patroli On Duty
+
+1. Aditya Nugroho
+2. Beni Kurnia
+3. Cynthia Dewi
+4. Dimas Ardi
+ 
+*STANBY : Perjaka Sutrisno
+Sakit : Raka Adiwangsa
+=======================
+Kondisi Cuaca
+
+Manado
+
+☀️Cerah☀️
+
+Minahasa Utara
+
+☀️ Cerah ☀️
+
+=======================
+Pengecekan Patroli
+
+BMH Alpha :
+Ket: Kondisi terpantau Bersih, Indah, dan Rapi (BIR).
+
+Jalur Kabel Laut SEA-US (Pantai Ujung) :
+Ket: TERPANTAU ADA  Kapal Melintas. 
+
+SEA-US :
+⦁	 Line 1 –  Ruas:  pos alfa to pos bravo.
+Ket: TIDAK ADA AKTIVITAS PIHAK KETIGA
+⦁	Line 2 – Ruas: pos bravo to pos gamma.
+Ket: TERPANTAU AMAN  TIDAK ADA AKTIVITAS PIHAK KETIGA
+
+IGG:
+⦁	Line 1 - Ruas: pos delta- pos echo- pos foxtrot- pos golf
+Ket:Terpantau Ada Pekerjaan Pihak ke 3 
+Untuk Kabel FO terpantau Aman Tidak ada yang Terekspos. 
+
+⦁	Line 2 - Ruas: pos delta- pos golf
+Ket: TERPANTAU  TIDAK ADA AKTIVITAS PIHAK KETIGA
+
+OSP Telin :
+⦁	 Segmen 1 – Ruas: pos golf- pos hotel
+Ket:TIDAK ADA AKTIVITAS PIHAK KE 3
+
+⦁	 Segmen 2 – pos hotel- pos india
+Ket: 
+- Tidak Ada Aktivitas Pihak ke 3
+
+
+⦁	Ruas  3- pos juliet- pos golf
+Ket: Terpantau tidak ada pekerjaan Pihak ke 3.
+
+Fraunthall Bifrost : 
+Ket: Aman, tanpa aktivitas pihak ke-3.
+
+Jalur Kabel Laut Bifrost dan IGG (Pantai Lima) : 
+Ket:TERPANTAU AMAN,Tidak terpantau kapal melintas. 
+
+=======================
+
+=======================
+Koordinat jalur patroli 
+
+CLS Telin Alpha - Pos India
+Kordinat awal : 1°20'44,500" N 125°03'11,200" E
+Kordinat akhir : 1°24'07,900" N 125°07'42,300" E
+
+Pos Bravo- Telkom Delta- Pos Echo- Pos Kilo
+Kordinat awal : 1,3800N 124,8100E
+Kordinat akhir : 1°26'12,400"N 124°57'05,800"E
+
+Pos Alpha- Pos India- Pos Lima
+Kordinat awal : 1,4200N 125,0300E  150° SE , 1°24'07.9"N, 124°57'05.8"E
+Kordinat akhir : 1°26'12,400"N 124°57'05,800"E
+
+JALUR OSP TELIN RUAS 1 POS ALPHA-POS INDIA-POS BRAVO
+Kordinat awal : 1,4800N 124,8000E 
+Kordinat akhir : 1.442100,124.825100
+
+JALUR OSP TELIN RUAS 2 POS ALPHA-POS INDIA-POS BRAVO
+Kordinat awal : 1,409000,"N 125,041000"E- 1°26'12,400"N 124°57'05,800"E
+Kordinat akhir : 1,4800N 124,8000E
+
+FRAUNTHALL SEA-US BMH ALPHA-CLS KAUDITAN
+Kordinat awal :1,4120000, 125,0320000 
+Kordinat akhir : 1,4390000, 125,0410000
+
+FRAUNTHALL BIFROST BMH OMEGA-CLS MINAHASA
+Kordinat awal :1,4520000, 124,7910000 
+Kordinat akhir : 1,4470000, 124,7840000
+
+=======================
+Kesimpulan:
+Sepanjang Jalur SEA-US - IGG-FRAUNTHALL dan OSP TELIN masih terpantau Aman 🙏
+
+Terima Kasih

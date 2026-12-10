@@ -1,0 +1,34 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/@modelcontextprotocol/inspector@latest/mcp.schemas.json",
+  "comment": "MCP servers — 100% open-source (MIT/Apache-2.0), enterprise-grade, standar Model Context Protocol. Jalankan MCP client (mis. Claude Desktop / inspector) dari root proyek ini. 'filesystem' dikunci ke direktori proyek (least privilege).",
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "."
+      ],
+      "env": {}
+    },
+    "git": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-git"
+      ],
+      "env": {}
+    },
+    "puppeteer": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-puppeteer"
+      ],
+      "env": {
+        "PUPPETEER_EXECUTABLE_PATH": "chrome",
+        "PUPPETEER_SKIP_CHROMIUM_DOWNLOAD": "true"
+      }
+    }
+  }
+}

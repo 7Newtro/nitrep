@@ -1,0 +1,22 @@
+Laporan Patroli Gedung   
+Network Indonesia Timur Area Manado. 
+Kondisi Ruangan DC/RECTI  Kamis 1 Oktober 2026 Pukul 20.00*
+
+Kondisi gedung:
+- Ruang kantor: Baik
+- Ruang DC: Baik
+- Suhu Ruangan DC : 21,9°C
+- Suhu Ruangan Rectifier : 23,5°C
+
+- PAC 1 : (Standby)
+- ⁠PAC 2 : (Working)
+- CCTV   : OK
+- Recti 1 : OK voltage ( 53.42vdc)
+- Recti 2 : OK voltage ( 53.27vdc)
+- Ac Unit A : OFF
+- Ac unit B : ON
+
+Kesimpulan: 
+Patroli pengecekan ruangan perangkat malam ini Terpantau Aman
+
+Terimakasih🙏🏻

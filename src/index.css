@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/* Background patterns */
+.bg-pattern-plain {
+  background-color: #f1f5f9;
+}
+
+.bg-pattern-grid {
+  background-color: #f8fafc;
+  background-image: 
+    linear-gradient(to right, rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-pattern-subtle {
+  background-color: #f8fafc;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.bg-pattern-clean-tech {
+  background-color: #f1f5f9;
+  background-image: 
+    linear-gradient(rgba(15, 76, 129, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 76, 129, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-pattern-dark-tech {
+  background-color: #0b1120;
+  background-image: 
+    radial-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1px),
+    linear-gradient(to right, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.8));
+  background-size: 24px 24px;
+}
+
+/* ============================================================
+   IMPROVEMENT 2 (Req #10): EXPORT BERSIH — affordance edit TIDAK ikut
+   PNG/WhatsApp/PDF/print. Saat capture (body.exporting) atau print,
+   garis putus-putus, highlight, dan handle editable disembunyikan.
+   ============================================================ */
+body.exporting .edit-affordance,
+.exporting .edit-affordance {
+  border-bottom-color: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+@media print {
+  .edit-affordance {
+    border-bottom-color: transparent !important;
+    background-color: transparent !important;
+  }
+
+  .glow-cursor-layer,
+  .print\:hidden {
+    display: none !important;
+  }
+}
+
+/* Page breaking rules for PDF / Print */
+@media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Prevent page breaks inside cards, tables, and sections */
+  table, tr, td, th, .card-avoid-break, .print-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #telin-visual-dashboard {
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.8);
+}

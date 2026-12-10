@@ -1,0 +1,30 @@
+.glow-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.glow-cursor-layer__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* IMPROVEMENT 2 (Req #20): glow cursor hanya efek UI browser —
+   tidak pernah ikut PDF/Print/WhatsApp/PNG export. */
+@media print {
+  .glow-cursor-layer {
+    display: none !important;
+  }
+}
+
+body.exporting .glow-cursor-layer,
+#telin-visual-dashboard.exporting .glow-cursor-layer {
+  display: none !important;
+}

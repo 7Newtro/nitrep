@@ -1,0 +1,101 @@
+*CLS Kauditan Building Security Report*
+*Network Indonesia Timur (NIT), Manado Area*
+*2 Oktober, 2026 - 20:00 PM WITA*
+
+======================
+*Security on Duty*
+Rangga Wibowo - Squad Tango
+
+
+======================
+
+*Weather Conditions:* *Clear*
+*Front Gate:* (Secure)
+*CCTV:*
+* Display: 17
+* Non-display: 2
+
+*Operational Vehicles:*
+
+*Operational Vehicles (Cars):*
+* DB 1047 QS    : STANDBY
+* DB 2219 HJ   : ON DUTY
+* ⁠DB 3305 KN   : ON DUTY
+
+*Operational Vehicles (Motorcycles):*
+* DB 4482 ZP : STANDBY
+
+*Main Generator Room and Fuel:*
+* Generator: OFF (PLN ON)
+* ATS (Automatic Transfer Switch): Motorized (Normal)
+* Engine Oil Level: Full (Upper Level)
+* Generator Fuel Level: Full (Upper Level)
+* Battery (AKI) Condition: Battery water is at the upper limit
+
+*Mobile Generator:* OFF
+* Physical Condition: (Good) (OK)
+* Generator Battery: (Green) (OK)
+
+*Crane Room:* (Secure)
+
+*Fire Extinguishers (APAR) and Condition:*
+* Total: 7 (OK) 1 (Low Pressure)
+
+*FM 200 Fire Suppression BB System:*
+* Total: 4 (All OK)
+
+*External Walls:* (Secure)
+
+======================
+*1st Floor:*
+*Battery Room:*
+* AC 1: ON
+* AC 2: OFF (OK)
+* Temperature: 22°C/58
+
+======================
+*2nd Floor:*
+
+*Electrical Panel:* (OK)
+
+*Central Lobby:*
+* Temperature: 21°C/64
+* Cassette AC: ON (OK)
+
+*Rectifier Room 1:*
+* Temperature: 22°C/66
+* PAC ON (OK)
+
+
+*Rectifier Room 2:*
+* Temperature: 21°C/59
+* PAC :ON (OK)
+
+*NMS Room:*
+* Temperature: 20°C/63
+* Split AC: OFF
+* PAC: ON (OK)
+ ⁠  
+*SEA-US Room:*
+* Temperature: 20°C/67
+* Split AC: OFF
+* PAC ON
+
+*Spare Parts Room:*
+* Temperature: 21°C/65
+* AC Panel: PAC 1 (ON) // PAC 2 (OFF Trouble)
+
+======================
+
+*3rd Floor:*
+Water Channels: Secure
+Water Tank: Secure
+Water Tank Main: Secure
+Notes: Mancarli
+
+=======================
+
+*Conclusion:*
+The CLS Kauditan Building, Network Indonesia Timur (NIT), is under surveillance and remains secure as of this Evening.
+
+*Thank you* 🙏🏻

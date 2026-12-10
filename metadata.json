@@ -1,0 +1,6 @@
+{
+  "name": "Telin NIT Operational Report Intelligence Dashboard",
+  "description": "Dashboard intelijen operasional Telin NIT Manado & Kauditan untuk ekstraksi laporan teks/WhatsApp, rekonstruksi semantik, audit trail, monitoring optical/PFE/power/security, dan ekspor multi-format.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

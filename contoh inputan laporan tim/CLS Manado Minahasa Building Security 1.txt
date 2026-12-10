@@ -1,0 +1,234 @@
+*CLS Manado Minahasa Building Security Report Network Indonesia Timur (NIT), Manado Area 2 Oktober - 2026,- 20.00 PM WITA*
+ 
+======================
+
+*Security on Duty*
+• Yoga Prakoso - Squad Delta
+
+
+======================
+*Weather Condition :*
+ • Clear
+
+*Front Gate*
+ • Good (Ok) 
+
+*Crane Room:*
+* Good (Ok)
+
+*External Walls :*
+* Good (OK)
+
+======================
+*CCTV :*
+* Display : 58
+
+======================
+*Oprasional Vehicles*
+
+*Cars :*
+
+* DB 1047  QS  : ON DUTY
+* DB 3305 KN   : ON DUTY
+* DB 2219 HJ   : ON DUTY
+
+*Motorcycle :*
+* DB 4482 ZP  : ON DUTY
+
+======================
+*Fire Extinguisher (APAR) and Condition:*
+* Total 36 (All Ok) 
+ •   Total 1  (No Pressure) 
+
+*IG-55 Fire Suppression:*
+•  Total 14 2nd FLOOR (All Ok)
+- Total 19 3rd FLOOR (All Ok) 
+
+======================
+*1st Floor :*
+
+*Lobby Room :*
+* Cassette AC : OFF
+
+*Collab Area :*
+* Split AC : OFF
+
+*Hall :*
+* Cassette AC : ON
+
+*Mushola Room :*
+* Split AC : OFF
+
+*Pantry Room :*
+* Split AC : ON
+
+*Staff Room :*
+* Split AC : ON
+
+*Meeting Room :*
+* Split AC : OFF
+
+*Manager Room :*
+* Split AC : ON
+
+======================
+*Outdoor :*
+*Generator Area :*
+* Good (OK) 
+* PLN : ON
+* MAIN GENERATOR : STAND BY
+* BACKUP GENERATOR : STAND BY
+
+*Fuel Tank :*
+* Good (OK)
+
+*PATS/LVMDP :*
+* Good (OK) 
+* Temperature : -
+
+*MDP Panel Control :*
+* Good (OK) 
+
+*Battery Room A* 
+* Split AC - A : ON
+* Split AC - B : STAND BY
+* Temperature : 21°C/70
+ 
+*Battery Room B*
+* Split AC - A  : STAND BY
+* Split AC - B  : ON
+* Temperature : 22°C/64
+
+======================
+*2nd Floor:*
+
+*Co Location 2nd Floor*
+
+* PFE (PU 1)
+* Output Voltage : 1188
+* Output Current : 1036
+
+* PFE (PU 2) 
+* Output Voltage : 1193
+* Output Current : 1036
+
+* PAC 1         : STAND BY
+* PAC 2         : ON
+* PAC 3         : STAND BY
+* PAC 4         : ON
+* Temperature : 23°C/51
+
+*NMS Room :*
+* Split AC        : ON
+* Temperature : 22.5°C/70
+
+*MMR Room :*
+* Split AC : ON
+* Temperature : 22°C/60
+
+*Tube Space Room :* 
+* Good (OK) 
+
+*Rectifier A Room :*
+* Split AC - A   : ON
+* Split AC - B   : STAND BY
+- Temperature : 24°C/56
+
+*Rectifier B Room*
+* Split AC -  A  : ON
+* Split AC -  B  : STAND BY
+* Temperature : 20°C/58
+
+*Loading Dock :*
+* Good (OK)
+
+*Co Location (Global) :*
+* Good (OK)
+
+*MMR Room (Global) :*
+* Good (OK)
+
+*NMS Room (Global) :*
+* Good (OK)
+
+*Coridor (Global) 2rd floor*
+ •  Split AC : ON
+
+======================
+*3rd Floor :*
+
+*Hall* :
+• AC cassette A 3.8 : ON
+
+ *Koridor*:
+• Split AC  A 3.4 : ON
+
+*Co Location 3rd FLOOR:*
+* PAC 1   : STAND BY
+* PAC 2   : STAND BY
+* PAC 3   : ON
+* PAC 4   : STAND BY
+* Temperature : 23°C/68
+
+*Rectifier A room*
+* Split AC-A 3.5 : ON
+* Split AC-A 3.6 : ON
+* Split AC-B 3.2 : STAND BY
+* Split AC-B 3.3 :STAND BY
+* Temperature : -
+
+*Rectifier B :*
+* Split AC - A 3.1  : STAND BY
+* Split AC - B 3.1  : ON
+* Temperature : -
+
+*Storage A :*
+* Split AC : ON
+
+*Storage B :*
+* Split AC : ON
+
+*Loading Dock :*
+* Good (OK)
+
+*Tube Space :*
+* Good (OK)
+
+*MMR Room A   :*
+* Split AC-A 3.7 : ON
+* Temperature : -
+
+*MMR Room B :*
+* Split AC - A 3.2 : ON
+* Temperature : -
+
+*NMS Room :*
+* Split AC - A 3.3 : ON
+* Temperature : 22.5°C/70
+
+======================
+
+*Rooftop :*
+
+*Coridor 4rd floor*
+ •   Split AC : OFF
+
+*Brainstorming Room :*
+* Split AC : ON
+
+*Storage B Room :*
+* Good (OK)
+
+*Water tank :* 
+* Good (OK)
+
+*PAC Outdoor :*
+* Good (OK)
+
+*Solar Panel :*
+* Good (OK)
+
+=====================
+*Conclusion:*
+
+The CLS Manado Minahasa Building, Network Indonesia Timur (NIT), is under surveillance and remains secure as evening.
