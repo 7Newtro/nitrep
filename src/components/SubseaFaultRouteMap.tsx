@@ -62,7 +62,7 @@ export const SubseaFaultRouteMap: React.FC<SubseaFaultRouteMapProps> = ({
 
           {/* Node 2: BMH Kauditan (Beach Manhole) */}
           <div className="relative z-10 flex flex-col items-center">
-            <div className="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-[9px] shadow-sm">
+            <div className="w-7 h-7 rounded-full bg-sky-600 text-white flex items-center justify-center font-bold text-[10px] shadow-sm">
               BMH
             </div>
             <span className="font-semibold text-slate-800 mt-1 text-[10px]">Beach Manhole</span>

@@ -73,7 +73,7 @@ const WEATHER_VOCAB: Array<{ code: WeatherCode; label: string; patterns: RegExp[
   { code: 'OVERCAST', label: 'Mendung', patterns: [/mendung/i, /overcast/i] },
   { code: 'CLOUDY', label: 'Berawan', patterns: [/berawan/i, /cloudy/i] },
   { code: 'CLEAR', label: 'Cerah', patterns: [/cerah(?!s)/i, /\bclear\b/i, /sunny/i] },
-  { code: 'HUMID', label: 'Lembap', patterns: [/lembap/i, /lembab/i, /humid/i] }
+  { code: 'HUMID', label: 'Lembap', patterns: [/\blembap\b/i, /\blembab\b/i, /\bhumid\b/i] }
 ];
 
 // -------------------------------------------------------------
@@ -356,6 +356,7 @@ export function resolveDocumentSite(text: string): {
 
   // --- PASS 2: baris site mandiri ("CLS Kauditan" sendirian) ---
   for (const line of lines.slice(0, 25)) {
+    if (/\bmanado\b/i.test(line) && !/minahasa|mami|cls/i.test(line)) continue;
     if (!isStandaloneSiteLine(line.trim())) continue;
     const res = tryMatchLine(line.trim());
     if (res) return { siteId: res.id, label: res.label, confidence: Math.max(res.confidence, 0.94), source: 'BODY' };

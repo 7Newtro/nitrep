@@ -22,24 +22,32 @@ import {
   DashboardFontSizeConfig,
   DEFAULT_FONT_SIZES,
   CustomBackground,
+  getCurrentReportDate,
   DASHBOARD_THEME_OPTIONS,
   FONT_SCALE_PRESETS,
   createEmptyReportState 
 } from './schema/types';
 import { parseRawOperationalReport } from './parser/masterParser';
+import { tryParseJsonReport } from './parser/validation/reportStateValidator';
 import { evaluateInputValidity } from './parser/validity/inputValidityGate';
 import { ExtractionContext } from './parser/semantic/naturalLanguageExtractor';
 import { runAiFallbackExtraction } from './services/aiExtraction';
 import { runSemanticPipeline, PIPELINE_STAGE_LABELS, PIPELINE_READY_STAGE } from './services/semanticPipeline';
 import { describeKnowledgeGraph } from './parser/semantic/knowledgeGraph';
 import { recomputeThresholdStatuses, collectManualStatusPaths } from './parser/rules/thresholdReactive';
+import { validateDestinationPath, validateValueForPath } from './utils/dashboardMapping';
+import { loadUserPreferences, saveUserPreferences } from './utils/userPreferences';
+import { syncRawReportText } from './utils/rawReportSync';
 import { DashboardSettingsPanel } from './components/DashboardSettingsPanel';
 import { MASTER_SAMPLE_REPORT_TEXT } from './fixtures/sampleReports';
 import { VisualDashboard } from './dashboard/VisualDashboard';
 import { exportFullStandaloneHtml } from './export/htmlExport';
 import { triggerPrintDashboard, exportDashboardA4Pdf } from './export/exportEngine';
-import { WhatsAppExportModal } from './components/WhatsAppExportModal';
-import { AiAssistantDrawer } from './components/AiAssistantDrawer';
+
+const WhatsAppExportModalLazy = React.lazy(() => import('./components/WhatsAppExportModal').then(m => ({ default: m.WhatsAppExportModal })));
+const AiAssistantDrawerLazy = React.lazy(() => import('./components/AiAssistantDrawer').then(m => ({ default: m.AiAssistantDrawer })));
+
+
 import { GlowCursor } from './components/GlowCursor';
 import { toPng } from 'html-to-image';
 
@@ -62,14 +70,24 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
-  ChevronUp,
-  Bug
+  ChevronUp
 } from 'lucide-react';
 
 export function App() {
+  // Muat preferensi pengguna (tema, huruf, bentuk, warna, pengaturan) dari localStorage.
+  const initialPrefs = loadUserPreferences();
   // 1. STATE INITIALIZATION (Empty State by default, Rule B, E, BO)
-  const [reportState, setReportState] = useState<CanonicalReportState>(createEmptyReportState());
-  const [rawInputText, setRawInputText] = useState<string>('');
+  const initialReportState = (() => {
+    const r = initialPrefs.reportState;
+    if (!r) return createEmptyReportState();
+    if (!r.metadata) r.metadata = {} as any;
+    if (!r.metadata.reportDayDate || r.metadata.reportDayDate === '—' || r.metadata.reportDayDate === '— (Belum Ada Laporan)') {
+      r.metadata.reportDayDate = getCurrentReportDate();
+    }
+    return r;
+  })();
+  const [reportState, setReportState] = useState<CanonicalReportState>(initialReportState);
+  const [rawInputText, setRawInputText] = useState<string>(initialPrefs.rawInputText ?? '');
   // RAW REPORT INPUT mengikuti tinggi teks (paste laporan panjang tidak
   // scroll di dalam kotak) — dihitung ulang setiap input berubah.
   const rawInputRef = useRef<HTMLTextAreaElement>(null);
@@ -77,39 +95,59 @@ export function App() {
     const el = rawInputRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    const maxH = Math.min(window.innerHeight * 0.8, 900);
+    const next = Math.min(el.scrollHeight, maxH);
+    el.style.height = `${Math.max(next, 240)}px`;
+    el.style.overflowY = el.scrollHeight > maxH ? 'auto' : 'hidden';
   }, [rawInputText]);
   
   // Customization & Controls States
   // V27 (Req #12): dashboard hasil generate LANGSUNG editable tanpa pindah mode —
   // isEditMode selalu true (state hanya dipegang untuk kompatibilitas prop).
   const [isEditMode] = useState<boolean>(true);
-  const [hasManualEdits, setHasManualEdits] = useState<boolean>(false);
-  const [editedPaths, setEditedPaths] = useState<Record<string, boolean>>({});
   // V27 (Req #12): manual presentation edits terpisah dari semantic facts —
   // persist lintas regenerate (hanya Rebuild/Clear yang menghapusnya).
-  const [manualEdits, setManualEdits] = useState<Record<string, unknown>>({});
-  const [theme, setTheme] = useState<DashboardTheme>('PROFESSIONAL');
-  const [background, setBackground] = useState<DashboardBackground>('PLAIN');
-  const [fontFamily, setFontFamily] = useState<DashboardFont>('Inter');
-  const [fontScale, setFontScale] = useState<number>(100); // 80% to 130%
-  const [fontSizes, setFontSizes] = useState<DashboardFontSizeConfig>({ ...DEFAULT_FONT_SIZES });
-  const [customBackground, setCustomBackground] = useState<CustomBackground | null>(null);
+  const [manualEdits, setManualEdits] = useState<Record<string, unknown>>(initialPrefs.manualEdits || {});
+  const [editedPaths, setEditedPaths] = useState<Record<string, boolean>>(initialPrefs.editedPaths || {});
+  const [hasManualEdits, setHasManualEdits] = useState<boolean>(initialPrefs.hasManualEdits || false);
+  const [theme, setTheme] = useState<DashboardTheme>(initialPrefs.theme || 'PROFESSIONAL');
+  const [background, setBackground] = useState<DashboardBackground>(initialPrefs.background || 'PLAIN');
+  const [fontFamily, setFontFamily] = useState<DashboardFont>(initialPrefs.fontFamily || 'Inter');
+  const [fontScale, setFontScale] = useState<number>(initialPrefs.fontScale || 100); // 80% to 130%
+  const [fontSizes, setFontSizes] = useState<DashboardFontSizeConfig>(initialPrefs.fontSizes || { ...DEFAULT_FONT_SIZES });
+  const [customBackground, setCustomBackground] = useState<CustomBackground | null>(initialPrefs.customBackground || null);
   // Session context: CURRENT SITE / CURRENT ROOM (Requirement #18) — di-reset saat Clear
   const [sessionContext, setSessionContext] = useState<ExtractionContext>({});
   // REPORT SESSION MODEL (Requirement #14, #15):
   // default = session BARU setiap generate. Merge (patch update) hanya jika
   // operator SENGAJA menyalakan toggle "Gabung dengan laporan sebelumnya".
-  const [mergeWithPrevious, setMergeWithPrevious] = useState<boolean>(false);
-  const [zoomLevel, setZoomLevel] = useState<number>(100);
-  const [printMode, setPrintMode] = useState<'A4' | 'LONG'>('A4');
+  const [zoomLevel, setZoomLevel] = useState<number>(initialPrefs.zoomLevel || 100);
+  const [printMode, setPrintMode] = useState<'A4' | 'LONG'>(initialPrefs.printMode || 'A4');
+
+  // Simpan preferensi pengguna setiap kali berubah.
+  useEffect(() => {
+    saveUserPreferences({
+      theme,
+      background,
+      fontFamily,
+      fontScale,
+      fontSizes,
+      customBackground,
+      zoomLevel,
+      printMode,
+      manualEdits,
+      editedPaths,
+      hasManualEdits,
+      rawInputText,
+      reportState
+    });
+  }, [theme, background, fontFamily, fontScale, fontSizes, customBackground, zoomLevel, printMode, manualEdits, editedPaths, hasManualEdits, rawInputText, reportState]);
 
   // IMPROVEMENT 2 (Req #8): dirty state internal — BUKAN label "EDITED" di
   // dashboard. Edit langsung tersimpan ke presentation state sesi ini.
   const [saveState, setSaveState] = useState<'SAVED' | 'UNSAVED' | 'SAVING'>('SAVED');
   // IMPROVEMENT 2 (Req #16): debugger collapsible di bawah raw report.
   // Default HIDE (semantic trace tidak memenuhi layar saat halaman dibuka).
-  const [isDebuggerOpen, setIsDebuggerOpen] = useState<boolean>(false);
 
   // V2 Req #33/#58: pipeline semantic bertahap [1]..[9].
   // V27 (Req #11/#16): status engine AI TIDAK ditampilkan ke user — hanya state internal.
@@ -153,7 +191,31 @@ export function App() {
     return next;
   };
 
+  // DYNAMIC FEW-SHOT: simpan pasangan input-output baru ke knowledge bank
+  // setelah dashboard berhasil dirender (fire-and-forget, tidak blokir UI).
+  const persistKnowledgeExample = (input: string, state: CanonicalReportState) => {
+    if (!input || input.trim().length < 3) return;
+    fetch('/api/knowledge/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inputText: input, dashboard: state })
+    }).catch(() => { /* penyimpanan opsional, jangan ganggu UI */ });
+  };
+
   const handleGenerateDashboard = async () => {
+    // Lapisan parser/validasi JSON: jika input adalah JSON valid, parse langsung
+    // dengan fallback empty-state bila data kosong/invalid.
+    const jsonState = tryParseJsonReport(rawInputText);
+    if (jsonState) {
+      setReportState(applyManualEdits(jsonState));
+      setSessionContext({});
+      setPipelineStage(PIPELINE_READY_STAGE);
+      showNotification('Dashboard berhasil digenerate dari input JSON!');
+      persistKnowledgeExample(rawInputText, jsonState);
+      setTimeout(() => setPipelineStage(prev => (prev === PIPELINE_READY_STAGE ? 0 : prev)), 1400);
+      return;
+    }
+
     // Jalankan validasi input terlebih dahulu
     const validity = evaluateInputValidity(rawInputText);
     
@@ -177,11 +239,12 @@ export function App() {
     setIsGenerating(true);
     setPipelineStage(1);
     try {
-      const mergeBase = mergeWithPrevious && reportState.isParsed ? reportState : undefined;
+      const mergeBase = undefined;
       const parsed = await runSemanticPipeline(rawInputText, mergeBase, sessionContext, (s) => setPipelineStage(s));
       // V27 (Req #12): manual edits di-apply kembali ke state hasil parsing
       setReportState(applyManualEdits(parsed));
       setSessionContext(parsed.requiresContext?.length ? sessionContext : {});
+      persistKnowledgeExample(rawInputText, parsed);
       setPipelineStage(PIPELINE_READY_STAGE); // [9] Ready.
       showNotification(
         mergeBase
@@ -217,6 +280,7 @@ export function App() {
     }
   };
 
+
   // 2b. Konstanta pipeline (dipakai handler async di atas)
   const MAX_INPUT_LENGTH = 100000; // oversized-input guard (security audit #35)
 
@@ -239,6 +303,22 @@ export function App() {
     setHasManualEdits(false);
     setEditedPaths({});
     setManualEdits({});
+    // Persist state Clear agar saat masuk kembali tidak memulihkan laporan lama.
+    saveUserPreferences({
+      theme,
+      background,
+      fontFamily,
+      fontScale,
+      fontSizes,
+      customBackground,
+      zoomLevel,
+      printMode,
+      manualEdits: {},
+      editedPaths: {},
+      hasManualEdits: false,
+      rawInputText: '',
+      reportState: createEmptyReportState()
+    });
     showNotification('Input dibersihkan. Dashboard kembali ke Empty State.');
   };
 
@@ -259,14 +339,41 @@ export function App() {
     showNotification('Perubahan manual dibuang. Dashboard kembali ke hasil parsing asli.');
   };
 
+
   // 6. INLINE FIELD EDIT HANDLER (Rule T, U, V)
   // IMPROVEMENT 2 (Req #9): setelah nilai diubah, STATUS turunannya dihitung
   // ulang otomatis (threshold-reactive). Path status yang pernah diubah manual
   // (CUSTOM) tidak ditimpa — konsep AUTO/CUSTOM/RESET TO AUTO.
-  const handleUpdateField = (path: string, value: any) => {
+  const handleUpdateField = (path: string, value: any): boolean => {
+    const validPath = validateDestinationPath(path);
+    if (!validPath) {
+      showNotification('Field tidak dikenal atau path tidak valid — tidak diterapkan.');
+      return false;
+    }
+    const { ok: typeOk, value: coerced } = validateValueForPath(validPath, value);
+    if (!typeOk) {
+      showNotification('Tipe data tidak valid untuk field ini — tidak diterapkan.');
+      return false;
+    }
+    value = coerced;
+
+    // Nilai lama (sebelum edit) untuk sinkronisasi teks RAW REPORT INPUT.
+    let oldValue: any;
+    try {
+      const keys = validPath.split('.');
+      let cur: any = reportState;
+      for (const k of keys) {
+        if (cur === null || cur === undefined) { cur = undefined; break; }
+        cur = cur[k];
+      }
+      oldValue = cur;
+    } catch {
+      oldValue = undefined;
+    }
+
     setReportState(prev => {
       const next = JSON.parse(JSON.stringify(prev)); // Deep clone
-      const keys = path.split('.');
+      const keys = validPath.split('.');
       let cur = next;
       for (let i = 0; i < keys.length - 1; i++) {
         if (!cur[keys[i]]) cur[keys[i]] = {};
@@ -274,28 +381,41 @@ export function App() {
       }
       cur[keys[keys.length - 1]] = value;
 
+      // Sinkronkan teks mentah (rawReportText) dengan nilai yang baru diedit.
+      if (next.rawReportText) {
+        next.rawReportText = syncRawReportText(next.rawReportText, validPath, oldValue, value);
+      }
+
       // Threshold-reactive: status AUTO mengikuti nilai baru (22 -> 30)
-      const manualPaths = collectManualStatusPaths({ ...editedPaths, [path]: true });
+      const manualPaths = collectManualStatusPaths({ ...editedPaths, [validPath]: true });
       const { next: recomputed } = recomputeThresholdStatuses(next, manualPaths);
+      // pertahankan rawReportText yang sudah disinkronkan
+      if (next.rawReportText) recomputed.rawReportText = next.rawReportText;
       return recomputed;
     });
-    setEditedPaths(prev => ({ ...prev, [path]: true }));
-    setManualEdits(prev => ({ ...prev, [path]: value })); // V27 (Req #12): persist lintas regenerate
+
+    // Sinkronkan textarea RAW REPORT INPUT agar ikut berubah.
+    setRawInputText(prev => syncRawReportText(prev, validPath, oldValue, value));
+    setEditedPaths(prev => ({ ...prev, [validPath]: true }));
+    setManualEdits(prev => ({ ...prev, [validPath]: value })); // V27 (Req #12): persist lintas regenerate
     setHasManualEdits(true);
 
     // IMPROVEMENT 2 (Req #8): dirty state Unsaved -> Saving -> Saved
     setSaveState('UNSAVED');
     window.setTimeout(() => setSaveState(s => (s === 'UNSAVED' ? 'SAVING' : s)), 350);
     window.setTimeout(() => setSaveState(s => (s === 'SAVING' ? 'SAVED' : s)), 900);
+    return true;
   };
 
   // 6b. THRESHOLD CHANGE HANDLER (Req #9): threshold diubah -> seluruh status
   // AUTO dihitung ulang; override manual (CUSTOM) tetap utuh.
   const handleThresholdsChanged = () => {
     setReportState(prev => {
-      const manualPaths = collectManualStatusPaths(editedPaths);
-      const { next, changedPaths } = recomputeThresholdStatuses(prev, manualPaths);
-      if (changedPaths.length > 0) {
+      // Perubahan threshold adalah tindakan konfigurasi eksplisit: seluruh
+      // indikator (AUTO) wajib mengikuti threshold baru, termasuk yang sebelumnya
+      // di-override manual (CUSTOM) — jika tidak, indikator tidak berubah.
+      const { next, changedPaths } = recomputeThresholdStatuses(prev, new Set());
+      if (changedPaths.length >= 0) {
         showNotification(`Threshold reaktif: ${changedPaths.length} status dihitung ulang (AUTO).`);
       }
       return next;
@@ -492,33 +612,15 @@ export function App() {
           {/* Large Textarea */}
           <textarea
             ref={rawInputRef}
-            rows={5}
+            rows={8}
             value={rawInputText}
             onChange={e => setRawInputText(e.target.value)}
             placeholder="Paste teks laporan harian operasional di sini... (Contoh: DAILY REPORT Perangkat & ALPRO, SEA-US Davao Line 1 TX +13,2 dBm RX +2,6 dBm, PFE SEA-US Current -1200 mA, Suhu NMS Kauditan 19 °C, Solar 10800 L... atau Laporan Security saja...)"
-            className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50/50 resize-none overflow-hidden"
+            className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50/50 resize-none overflow-y-auto max-h-[80vh]"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
-            {/* Report Session toggle (Requirement #15) */}
-            <label
-              className="flex items-center space-x-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer select-none"
-              title="OFF: setiap generate = laporan baru (session terpisah). ON: entity yang dilaporkan di-patch ke dashboard sebelumnya."
-            >
-              <input
-                type="checkbox"
-                checked={mergeWithPrevious}
-                onChange={e => setMergeWithPrevious(e.target.checked)}
-                className="accent-[#0f4c81]"
-              />
-              <span>Gabung dengan laporan sebelumnya (patch update)</span>
-            </label>
 
-            <span className="text-[11px] text-slate-500">
-              {reportState.isParsed 
-                ? `Status: Laporan aktif teridentifikasi [${reportState.visibility?.reportScopeLabel || 'Siap'}]` 
-                : 'Status: Menunggu input laporan (Empty State).'}
-            </span>
 
             <button
               onClick={handleGenerateDashboard}
@@ -528,6 +630,7 @@ export function App() {
               {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
               <span>{isGenerating ? 'MEMPROSES…' : 'GENERATE DASHBOARD'}</span>
             </button>
+
           </div>
         </section>
 
@@ -547,89 +650,6 @@ export function App() {
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* RAW REPORT DEBUGGER (Req #16/#17) — collapsible, di bawah raw report,
-        {/* TIDAK ikut export (print:hidden + di luar node dashboard). */}
-        {/* ============================================================== */}
-        {isEditMode && reportState.isParsed && (
-          <div className="bg-slate-900 text-slate-200 rounded-xl shadow-sm print:hidden">
-            <button
-              onClick={() => setIsDebuggerOpen(o => !o)}
-              className="w-full flex items-center justify-between px-4 py-2.5 text-[11px] font-bold hover:bg-slate-800/60 rounded-xl transition"
-            >
-              <span className="flex items-center space-x-2 text-sky-400 uppercase tracking-wider font-mono">
-                <Bug className="w-3.5 h-3.5" />
-                <span>RAW REPORT DEBUGGER — Semantic Extraction Trace</span>
-              </span>
-              {isDebuggerOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </button>
-
-            {isDebuggerOpen && (
-              <div className="px-4 pb-4 space-y-3">
-                {/* Ringkasan */}
-                <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
-                  <div className="bg-slate-800/60 rounded-lg px-2.5 py-1.5">SCOPE = {reportState.visibility?.reportScopeLabel || '—'}</div>
-                  <div className="bg-slate-800/60 rounded-lg px-2.5 py-1.5">THIRD_PARTY = {reportState.thirdPartyActivity?.status || 'NOT_REPORTED'}</div>
-                  <div className="bg-slate-800/60 rounded-lg px-2.5 py-1.5">OBSERVATIONS = {reportState.semanticObservations?.length ?? 0}</div>
-                  <div className="bg-slate-800/60 rounded-lg px-2.5 py-1.5">CONFLICTS = {reportState.conflicts?.length ?? 0}</div>
-                </div>
-
-                {/* Trace table: span → context → type → target → confidence → reason */}
-                <div className="overflow-x-auto">
-                  <table className="w-full text-[10px] font-mono border-collapse">
-                    <thead>
-                      <tr className="text-sky-400 uppercase tracking-wide">
-                        <th className="text-left py-1 pr-2">Input span</th>
-                        <th className="text-left py-1 pr-2">Context</th>
-                        <th className="text-left py-1 pr-2">Type</th>
-                        <th className="text-left py-1 pr-2">Target dashboard</th>
-                        <th className="text-left py-1 pr-2">Conf</th>
-                        <th className="text-left py-1">Reason</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                      {(reportState.semanticObservations ?? []).slice(0, 14).map((o, i) => (
-                        <tr key={i} className="align-top">
-                          <td className="py-1 pr-2 text-slate-200 max-w-[200px] truncate" title={o.sourceText}>
-                            "{o.sourceText.length > 42 ? `${o.sourceText.slice(0, 42)}…` : o.sourceText}"
-                          </td>
-                          <td className="py-1 pr-2 text-emerald-400">
-                            {[o.site, o.room, o.equipment && o.equipment !== o.room ? o.equipment : undefined].filter(Boolean).join(' / ') || '—'}
-                          </td>
-                          <td className="py-1 pr-2 text-amber-400">{o.observationType ?? o.category}</td>
-                          <td className="py-1 pr-2 text-sky-300">{o.destination ?? '—'}</td>
-                          <td className="py-1 pr-2 font-bold">
-                            <span className={o.confidence >= 0.85 ? 'text-emerald-400' : o.confidence >= 0.7 ? 'text-amber-400' : 'text-rose-400'}>
-                              {o.confidence >= 0.85 ? 'HIGH' : o.confidence >= 0.7 ? 'MED' : 'LOW'}
-                            </span>
-                          </td>
-                          <td className="py-1 text-slate-400 max-w-[220px]" title={o.reason}>
-                            {o.reason ?? o.reasonCode ?? '—'}
-                          </td>
-                        </tr>
-                      ))}
-                      {(reportState.semanticObservations ?? []).length === 0 && (
-                        <tr><td colSpan={6} className="py-2 text-slate-500">(belum ada observasi semantic)</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Needs review / unmatched — ringkas */}
-                {((reportState.requiresContext?.length ?? 0) > 0 || (reportState.unmatchedSegments?.length ?? 0) > 0) && (
-                  <div className="text-[10px] font-mono text-amber-400 space-y-0.5">
-                    {reportState.requiresContext?.slice(0, 6).map((rc, i) => (
-                      <div key={`rc-${i}`}>REQUIRES_CONTEXT [{rc.missing}] = "{rc.segment}"</div>
-                    ))}
-                    {reportState.unmatchedSegments?.slice(0, 6).map((s, i) => (
-                      <div key={`um-${i}`}>UNMATCHED = "{s}"</div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
         </div>
 
         {/* ==================== KOLOM KANAN: DASHBOARD ==================== */}
@@ -847,22 +867,27 @@ export function App() {
           dashboard sehingga tidak pernah ikut PNG/PDF/WhatsApp/print. */}
       <GlowCursor />
 
+
       {/* WhatsApp Modal */}
-      <WhatsAppExportModal
-        isOpen={isWhatsAppModalOpen}
-        onClose={() => setIsWhatsAppModalOpen(false)}
-        reportState={reportState}
-        theme={theme}
-        fontFamily={fontFamily}
-        fontScale={fontScale}
-      />
+      <React.Suspense fallback={null}>
+        <WhatsAppExportModalLazy
+          isOpen={isWhatsAppModalOpen}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+          reportState={reportState}
+          theme={theme}
+          fontFamily={fontFamily}
+          fontScale={fontScale}
+        />
+      </React.Suspense>
 
       {/* AI Assistant Drawer */}
-      <AiAssistantDrawer
-        isOpen={isAiDrawerOpen}
-        onClose={() => setIsAiDrawerOpen(false)}
-        reportState={reportState}
-      />
+      <React.Suspense fallback={null}>
+        <AiAssistantDrawerLazy
+          isOpen={isAiDrawerOpen}
+          onClose={() => setIsAiDrawerOpen(false)}
+          reportState={reportState}
+        />
+      </React.Suspense>
 
     </div>
   );

@@ -9,6 +9,7 @@
  */
 
 import { OperationalCategory } from '../validity/inputValidityGate';
+import type { SegmentationResult, ReportSectionKind } from '../structure/sectionSegmenter';
 
 export interface SectionVisibilityState {
   showExecutiveSummary: boolean;
@@ -31,7 +32,8 @@ export interface SectionVisibilityState {
 
 export function computeSectionVisibility(
   rawText: string,
-  categories: OperationalCategory[]
+  categories: OperationalCategory[],
+  segmentation?: SegmentationResult
 ): SectionVisibilityState {
   if (!rawText || categories.length === 0) {
     return {
@@ -54,21 +56,26 @@ export function computeSectionVisibility(
     };
   }
 
-  const hasOptical = categories.includes('OPTICAL');
-  const hasPfe = categories.includes('PFE') || /\bconv\b/i.test(rawText); // V2: "Conv normal" = bukti PFE
-  const hasSite = categories.includes('SITE_ENVIRONMENT');
+  const segKinds = new Set<ReportSectionKind>(segmentation?.spans.map(s => s.kind) ?? []);
+  const hasOptical = categories.includes('OPTICAL') || segKinds.has('OPTICAL_SEA_US') || segKinds.has('OPTICAL_IGG') || segKinds.has('OPTICAL_DWDM');
+  const hasPfe = categories.includes('PFE') || /\bconv\b/i.test(rawText) || segKinds.has('PFE_SEA_US') || segKinds.has('PFE_BIFROST'); // V2: "Conv normal" = bukti PFE
+  const hasSite = categories.includes('SITE_ENVIRONMENT') || segKinds.has('SITE_CONDITION');
   const hasFuel =
-    categories.includes('BBM_GENSET') ||
+    categories.includes('BBM_GENSET') || segKinds.has('BBM_GENSET') ||
     // V2 Req #7: fakta BBM/fuel apa pun (mis. "BBM genset 500L") wajib menampilkan section BBM
-    /\b(bbm|genset|solar|fuel|tangki|tank)\b/i.test(rawText) && /\b\d+(?:[.,]\d+)?\s*(?:l|liter|ltr)\b/i.test(rawText);
-  const hasSecurity = categories.includes('SECURITY');
-  const hasPatrol = categories.includes('PATROL_BMH_OSP');
-  const hasHealth = categories.includes('HEALTH');
-  const hasFault = categories.includes('INCIDENT_FAULT') || /shunt\s*fault|fiber\s*break|fault|km/i.test(rawText);
+    (/\b(bbm|genset|solar|fuel|tangki|tank)\b/i.test(rawText) && /\b\d+(?:[.,]\d+)?\s*(?:l|liter|ltr)\b/i.test(rawText));
+  const hasSecurity = categories.includes('SECURITY') || segKinds.has('SECURITY') || segKinds.has('BMH_OSP');
+  const hasPatrol = categories.includes('PATROL_BMH_OSP') || segKinds.has('BMH_OSP');
+  const hasHealth = categories.includes('HEALTH') || segKinds.has('TEAM_HEALTH');
+  const hasFault =
+    (categories.includes('INCIDENT_FAULT') && /shunt\s*fault|fiber\s*break|kabel\s*putus|cable\s*(?:fault|break)|subsea\s*fault/i.test(rawText)) ||
+    /shunt\s*fault|fiber\s*break|kabel\s*(?:laut\s*)?putus|cable\s*(?:fault|break)|subsea\s*fault/i.test(rawText);
   // V2.1: "Laporan Kesehatan Team Patroli" berisi daftar personil tanpa kata
   // "on duty" — jangan tampilkan blok ON DUTY kosong (Master #9: baris tanpa
   // data tidak dirender; section kosong tidak dipaksa tampil).
-  const hasDuty = /on\s*duty|petugas\s*on|danru/i.test(rawText) && !/laporan\s*kesehatan/i.test(rawText);
+  const hasDuty =
+    segKinds.has('ON_DUTY') ||
+    (/on\s*duty|petugas\s*on|danru/i.test(rawText) && !/laporan\s*kesehatan/i.test(rawText));
 
   // Klasifikasi Judul Dinamis (Rule R)
   let dynamicSubtitle = 'Operational Status';

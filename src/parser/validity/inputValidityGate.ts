@@ -101,11 +101,13 @@ const DOMAIN_RULES: DomainKeywordRule[] = [
   {
     category: 'HEALTH',
     primaryKeywords: [
-      /\b(kesehatan|health|kondisi\s*fisik|team\s*health|petugas|personil)\b/i
+      /\b(kesehatan|health|kondisi\s*fisik|team\s*health|petugas|personil|team\s*patroli)\b/i
     ],
     contextValidators: [
-      /\b(sehat|fit|sakit|gejala|normal|100%|nihil\s*keluhan)\b/i,
-      /\d+\s*\/\s*\d+/i
+      /\b(sehat|fit|sakit|gejala|normal|baik|100%|nihil\s*keluhan)\b/i,
+      /\d+\s*\/\s*\d+/i,
+      // Roster nama personil: "1. Aditya Nugroho dan Keluarga : Baik"
+      /\d+\.\s*[A-Z][A-Za-z]+\b/
     ]
   },
   {
@@ -301,8 +303,14 @@ export function evaluateInputValidity(rawText: string): ValidityCheckResult {
   // sah — "kebakaran cls kauditan", "bmh kotor site kauditan", "bahaya
   // kelembapan tinggi di ruangan rectifier". Makna operasional jelas TIDAK
   // boleh ditolak hanya karena tanpa angka (tanpa nilai karangan).
+  // "Fire Extinguishers (APAR)" / "FM 200 Fire Suppression" BUKAN kebakaran —
+  // hanya api/fire yang disebut sebagai kejadian (tanpa peralatan pemadam).
+  const hasFireIncident =
+    /\bfire\b/i.test(cleaned) && !/fire\s*(extinguisher|suppression|apar|alarm|system|detector|pump|blanket)/i.test(cleaned);
   const hasIncidentTerm =
-    /\b(kebakaran|fire|banjir|longsor|sambaran\s*petir|pencurian|vandalisme|alarm|shunt\s*fault|fiber\s*break|cable\s*break|kabel\s*putus)\b/i.test(cleaned);
+    /\b(kebakaran|banjir|longsor|sambaran\s*petir|pencurian|vandalisme|shunt\s*fault|fiber\s*break|cable\s*break|kabel\s*putus)\b/i.test(cleaned) ||
+    hasFireIncident ||
+    (/\balarm\b/i.test(cleaned) && !/fire\s*alarm/i.test(cleaned));
   const hasHazardTerm =
     /\b(bahaya|risiko|hazard|waspada|ancaman)\b/i.test(cleaned);
   const hasFindingTerm =

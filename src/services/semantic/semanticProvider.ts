@@ -86,6 +86,9 @@ const KIND_TO_TYPE: Record<FactKind, SemanticObservationType | null> = {
   HAZARD: 'HAZARD',
   ACTION: 'ACTION',
   STATUS: 'STATUS',
+  ACTIVITY_STATUS: 'STATUS',
+  SAFETY: 'STATUS',
+  ACTIVITY: 'ACTION',
   EQUIPMENT_REFERENCE: 'STATUS'
 };
 
@@ -105,6 +108,9 @@ const KIND_TO_METRIC: Partial<Record<FactKind, string>> = {
   HAZARD: 'hazard',
   ACTION: 'action',
   STATUS: 'equipment_status',
+  ACTIVITY_STATUS: 'activity_status',
+  SAFETY: 'safety',
+  ACTIVITY: 'activity',
   EQUIPMENT_REFERENCE: 'equipment_reference'
 };
 

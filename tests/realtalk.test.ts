@@ -88,8 +88,8 @@ console.log('\n=== PERNYATAAN KUNCI ===\n');
   const v = filled(st);
   check('Patrol: item BMH/OSP >= 6 terisi', v.bmh >= 6, `got ${v.bmh}`);
   check(
-    'Patrol: ada item ABNORMAL (IGG Line 1 ada pekerjaan pihak ke-3)',
-    st.bmhSecurity.some(b => b.status === 'ABNORMAL'),
+    'Patrol: ada item MONITORING (pekerjaan pihak ke-3)',
+    st.bmhSecurity.some(b => b.status === 'MONITORING'),
     JSON.stringify(st.bmhSecurity.filter(b => b.status !== 'NO_DATA').map(b => `${b.itemName}=${b.status}`))
   );
   check(

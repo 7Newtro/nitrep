@@ -55,13 +55,10 @@ export function recomputeThresholdStatuses(
     }
   };
 
-  // SITE CONDITION — temperature & humidity
+  // SITE CONDITION — temperature only (humidity bukan penentu status SITE CONDITION)
   next.siteCondition.forEach((row, i) => {
     if (row.temperatureC !== null) {
       setStatus(`siteCondition.${i}.status`, row, evalStatus(row.temperatureC, 'TEMPERATURE', row.locationGroup, row.roomName));
-    }
-    if (row.humidityPct != null) {
-      setStatus(`siteCondition.${i}.status`, row, evalStatus(row.humidityPct, 'HUMIDITY', row.locationGroup, row.roomName));
     }
   });
 
@@ -82,7 +79,21 @@ export function recomputeThresholdStatuses(
     setStatus(`optical.iggChannels.${i}.status`, ch, opticalStatus(ch));
   });
   (next.optical.dwdmChannels as DwdmChannelItem[]).forEach((ch, i) => {
-    setStatus(`optical.dwdmChannels.${i}.status`, ch, opticalStatus(ch));
+    // DWDM status: merah bila RX/TX melewati threshold; kuning bila HANYA
+    // Span Loss yang melewati threshold; hijau bila semua dalam batas.
+    if (ch.txPower === null || ch.rxPower === null) {
+      setStatus(`optical.dwdmChannels.${i}.status`, ch, 'NO_DATA');
+      return;
+    }
+    const rxRes = evaluateThresholdValue(ch.rxPower, { parameter: 'RX_POWER' });
+    const txRes = evaluateThresholdValue(ch.txPower, { parameter: 'TX_POWER' });
+    const loss = Math.round((ch.txPower - ch.rxPower) * 100) / 100;
+    const spanRes = evaluateThresholdValue(loss, { parameter: 'SPAN_LOSS' });
+    const rxExceed = !!rxRes && rxRes.status !== 'NORMAL';
+    const txExceed = !!txRes && txRes.status !== 'NORMAL';
+    const spanExceed = !!spanRes && spanRes.status !== 'NORMAL';
+    const status: MeasurementStatus = (rxExceed || txExceed) ? 'ALERT' : (spanExceed ? 'WATCH' : 'NORMAL');
+    setStatus(`optical.dwdmChannels.${i}.status`, ch, status);
   });
 
   // PFE SEA-US — total & converter

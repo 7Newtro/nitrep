@@ -12,6 +12,7 @@
  */
 
 import { SectionVisibilityState } from '../parser/visibility/sectionVisibilityEngine';
+import type { DynamicSection } from './documentIR';
 
 export type MeasurementStatus = 'NORMAL' | 'MONITORING' | 'ABNORMAL' | 'NO_DATA' | 'WATCH' | 'OK' | 'ALERT' | 'NOT_REPORTED';
 export type IncidentStatus = 'NORMAL' | 'MONITORING' | 'INCIDENT' | 'FAULT' | 'RECOVERING';
@@ -431,8 +432,21 @@ export interface CanonicalReportState {
   requiresContext?: RequiresContextFact[];
   /** Segmen input yang tidak mengandung data operasional (transparansi) */
   unmatchedSegments?: string[];
+  /** Cakupan section hasil segmentasi (audit penempatan) */
+  sectionCoverage?: Array<{
+    kind: string;
+    heading: string;
+    lineCount: number;
+    site?: string;
+    extracted: number;
+    status: 'OK' | 'EMPTY' | 'UNLABELED';
+  }>;
+  /** Peringatan struktur (section terdeteksi tapi tidak ada data terekstrak) */
+  structureWarnings?: string[];
   /** Kontradiksi nilai pada entity sama dalam sesi input (Requirement #27) */
   conflicts?: DataConflictFact[];
+  /** Dynamic sections produced by DUSE (optional, backward-compatible). */
+  dynamicSections?: DynamicSection[];
 }
 
 // -------------------------------------------------------------
@@ -553,6 +567,16 @@ export interface DataConflict {
  * Membuat Empty State laporan yang bersih tanpa dummy data palsu (Rule 2, 8, 45, 46, 47).
  * Semua nilai operasional = null + status NO_DATA (UNKNOWN tidak boleh jadi angka).
  */
+export function getCurrentReportDate(): string {
+  const now = new Date();
+  const monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${day} ${monthNames[now.getMonth()]} ${now.getFullYear()}`;
+}
+
 export function createEmptyReportState(): CanonicalReportState {
   return {
     isParsed: false,
@@ -560,7 +584,7 @@ export function createEmptyReportState(): CanonicalReportState {
     metadata: {
       reportTitle: 'DAILY REPORT',
       subTitle: 'Perangkat & ALPRO',
-      reportDayDate: '— (Belum Ada Laporan)',
+      reportDayDate: getCurrentReportDate(),
       weather: '—',
       sloganLeft: 'CONNECTING INDONESIA TO A BRIGHTER TOMORROW',
       sloganRight: 'Stable Network Stronger Indonesia'

@@ -1,5 +1,5 @@
 {
-  "name": "react-example",
+  "name": "nitrep",
   "private": true,
   "version": "1.2.0",
   "type": "module",
@@ -25,7 +25,20 @@
     "test:ai-fallback": "tsx tests/ai-fallback-integrity.test.ts",
     "test:rate-limit": "tsx tests/rate-limit.test.ts",
     "test:regressions": "tsx tests/dashboard-regressions.test.ts",
-    "test": "npm run test:validation && npm run test:fixture && npm run test:semantic && npm run test:semantic2 && npm run test:real && npm run test:golden && npm run test:golden-alpro && npm run test:v2 && npm run test:master && npm run test:gemini-hardening && npm run test:ai-fallback && npm run test:rate-limit && npm run test:regressions"
+    "test:corpus": "tsx tests/semantic-corpus.test.ts",
+    "test:fuzz": "tsx tests/fuzz-corpus.test.ts",
+    "test:blind": "tsx tests/blind-eval.test.ts",
+    "test:message-intelligence": "tsx tests/message-intelligence.test.ts",
+    "test:openrouter": "tsx tests/openrouter-integration.test.ts",
+    "test:identity": "tsx tests/rival-identity.test.ts",
+    "test:knowledge-retention": "tsx tests/knowledge-retention.test.ts",
+    "test:status-standard": "tsx tests/status-standard.test.ts",
+    "test:alarm-engine": "tsx tests/alarm-engine.test.ts",
+    "test:health-score": "tsx tests/health-score.test.ts",
+    "test:ai-contribution-registry": "tsx tests/ai-contribution-registry.test.ts",
+    "test:ai-brain": "tsx tests/ai-brain.test.ts",
+    "test:data-storage": "tsx tests/data-storage.test.ts",
+    "test": "npm run test:validation && npm run test:fixture && npm run test:semantic && npm run test:semantic2 && npm run test:real && npm run test:golden && npm run test:golden-alpro && npm run test:v2 && npm run test:master && npm run test:gemini-hardening && npm run test:ai-fallback && npm run test:rate-limit && npm run test:regressions && npm run test:message-intelligence && npm run test:data-storage && npm run test:openrouter && npm run test:identity && npm run test:knowledge-retention && npm run test:status-standard && npm run test:alarm-engine && npm run test:health-score && npm run test:ai-contribution-registry && npm run test:ai-brain"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

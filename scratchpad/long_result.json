@@ -1,0 +1,1 @@
+{"error":"OpenRouter HTTP 402: {\"error\":{\"message\":\"This request requires more credits, or fewer max_tokens. You requested up to 32768 tokens, but can only afford 2858. To increase, visit https://openrouter.ai/settings/credits and ","identity":"RIVAL.AI"}

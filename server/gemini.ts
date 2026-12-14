@@ -23,6 +23,7 @@
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
+import { retrieveSimilarExamples } from './knowledgeStore';
 
 // -------------------------------------------------------------
 // KONFIG (dari env, sekali baca)
@@ -415,10 +416,17 @@ export async function semanticInterpret(text: string): Promise<{
   const cfg = readGeminiConfig();
   let input = text;
   if (input.length > cfg.maxInputChars) input = input.slice(0, cfg.maxInputChars); // batasi panjang laporan
+  // Dynamic Few-Shot: sisipkan 2 contoh paling mirip dari knowledge bank.
+  const simEx = retrieveSimilarExamples(input, 2);
+  const fewShotBlock = simEx.length
+    ? '\n\nCONTOH LAPORAN SERUPA (few-shot; pelajari pola, JANGAN salin nilai):\n' +
+      simEx.map((ex, i) => `--- Contoh ${i + 1} ---\nINPUT:\n${ex.inputText}\nOUTPUT (dashboard valid, ringkas):\n${JSON.stringify(ex.dashboard ?? {}).slice(0, 1200)}`).join('\n') +
+      '\n--- AKHIR CONTOH ---\n'
+    : '';
   try {
     const parsed = await callGeminiJson({
       systemStyle: 'semantic-interpret',
-      userText: SEMANTIC_PROMPT + input + '\n"""',
+      userText: SEMANTIC_PROMPT + fewShotBlock + input + '\n"""',
       schema: semanticResponseSchema,
       cfg
     });
@@ -495,10 +503,16 @@ export async function extractFacts(text: string, context: unknown): Promise<
   let input = text;
   if (input.length > cfg.maxInputChars) input = input.slice(0, cfg.maxInputChars);
   const contextSnip = JSON.stringify(context ?? {}).slice(0, 1000);
+  const simEx = retrieveSimilarExamples(input, 2);
+  const fewShotBlock = simEx.length
+    ? '\n\nCONTOH LAPORAN SERUPA (few-shot; pelajari pola, JANGAN salin nilai):\n' +
+      simEx.map((ex, i) => `--- Contoh ${i + 1} ---\nINPUT:\n${ex.inputText}\nOUTPUT (dashboard valid, ringkas):\n${JSON.stringify(ex.dashboard ?? {}).slice(0, 1200)}`).join('\n') +
+      '\n--- AKHIR CONTOH ---\n'
+    : '';
   try {
     const parsed = await callGeminiJson({
       systemStyle: 'fact-extract',
-      userText: EXTRACTION_PROMPT + contextSnip + '\n\nTeks operator:\n"""' + input + '\n"""',
+      userText: EXTRACTION_PROMPT + contextSnip + fewShotBlock + '\n\nTeks operator:\n"""' + input + '\n"""',
       schema: factsResponseSchema,
       cfg
     });

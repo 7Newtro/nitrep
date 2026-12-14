@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-12 · AUTONOMOUS QA ITERATION 1 · Robustness RAW REPORT INPUT + semantic fixes
+
+**Files:**
+- `src/parser/structure/sectionSegmenter.ts` — site-boundary split; detectSiteFromLine prioritaskan site di awal baris.
+- `src/parser/masterParser.ts` — `assignHumidity` baru; branch humidity/temperature di extractSiteConditionFromFacts; skip line-based pada bundle multi-site.
+- `src/parser/semantic/naturalLanguageExtractor.ts` — split klausa pada koma + keyword metrik/entitas.
+- `src/parser/semantic/documentContext.ts` — weather HUMID pattern word-boundary.
+- `src/parser/masterParser.ts` (extractOnDuty) — default subsection nitManado; nama tanpa numbering/bullet.
+
+**Defect fixed (P1):** D-001 weather invention, D-002 humidity→temperature, D-003 on-duty names, D-004 site leakage, D-005 stray rows.
+
+**Test result:** lint tsc clean; build OK; npm test 12 suite 513 PASS 0 FAIL; browser verification OK.
+
+---
+
 ## 2026-12-11 · RELEASE v1.2.0 · Ambang span loss + edit manual yang benar-benar tersimpan
 
 **Files:**
@@ -290,3 +305,87 @@ debugger, dirty pill, tema → screenshot `tests/view-test-full.png`), `index.ht
 **Files besar:** `src/parser/recovery/textRecovery.ts` (separation `[ \t]` — fix baris tergabung lintas newline), `src/parser/masterParser.ts` (IGG scope, PFE multi-pair + V, On Duty, deriveSemanticNextFocus, consumed-lines), `naturalLanguageExtractor.ts` (heading/room/fuel guards), `thresholdEngine.ts` (band -40/+24), `App.tsx` + `VisualDashboard.tsx` + `WhatsAppExportModal.tsx` + `DashboardSettingsPanel.tsx` (always-editable, manualEdits persist, subtitle, Exception panel, UI cleanup), `src/fixtures/sampleReports.ts` (corpus ALPRO), `tests/golden-alpro.test.ts` (**baru**, 65 assert).
 **Why:** 18 poin requirement Improvement 1.
 **Test:** 8 suite hijau + tsc; golden ALPRO baru 65 PASS.
+
+## 2026-12-12 · AUTONOMOUS QA ITERATION 2 · Vocabulary intelligence & semantic corpus
+
+**Files:**
+- `src/parser/semantic/naturalLanguageExtractor.ts` — period-split protects "R." abbreviation; entity-number stripping before fallback extraction; both temp+humidity extracted from same segment; kabel putus no longer site-declaration; NEED VALUE env facts not injected when higher-level fact present.
+- `tests/semantic-corpus.test.ts` (NEW) — 790 data-driven cases, 790/790 PASS.
+- `package.json` — added `test:corpus` script.
+- `docs/ai/*` — new iteration-2 docs.
+
+**Defects fixed (P1/P2):** D-006 (period split/R.), D-007 (entity number), D-008 (temp swallowed by humidity), D-009 (kabel putus site-decl), D-012 (false NEED VALUE).
+
+**Test result:** lint tsc clean; build OK; npm test all PASS; test:corpus 790/790.
+
+## 2026-12-12 · AUTONOMOUS QA ITERATION 3 · Operational reasoning & adversarial testing
+
+**Files:** naturalLanguageExtractor.ts (activity/safety/component status), componentStatusAggregator.ts (NEW), semanticProvider.ts, VisualDashboard.tsx (humidity column), tests/blind-eval.test.ts (NEW), tests/fuzz-corpus.test.ts (NEW), package.json (test:fuzz, test:blind).
+
+**Tests:** corpus 790/790, blind 20/20, fuzz 4000/0, all suites PASS, lint clean, build OK.
+
+## 2026-12-13 — Message Intelligence (Iteration 4)
+- Added `src/parser/semantic/messageIntelligence.ts` (context-free + context-aware message processing, provenance, dashboard buckets).
+- Added `ACTIVITY` FactKind and `extractActivityFact` in naturalLanguageExtractor.ts.
+- Updated semanticProvider.ts to map ACTIVITY.
+- Added tests/message-intelligence.test.ts (50 assertions).
+- Added docs: MESSAGE_INTELLIGENCE_ARCHITECTURE.md, CONTEXT_RESOLUTION_RULES.md, MESSAGE_INTELLIGENCE_TEST_REPORT.md.
+- Updated CURRENT_STATE.md, DEFECT_REGISTER.md.
+
+## 2026-12-13 — OpenRouter, Knowledge Retention, RIVAL.AI Identity
+
+**Files:**
+- `server/openrouter.ts` (BARU) — provider OpenRouter server-side, secret redaction, timeout/retry, token usage, AI Analysis terstruktur.
+- `server/identity.ts` (BARU) — identitas RIVAL.AI, deteksi secret extraction & prompt injection, sanitasi output.
+- `server/knowledgeRetention.ts` (BARU) — siklus hidup pengetahuan, provenance, validasi, retrieval.
+- `server.ts` — endpoint OpenRouter/identitas/knowledge, identity guard, health status.
+- `tests/openrouter-integration.test.ts`, `tests/rival-identity.test.ts`, `tests/knowledge-retention.test.ts` (BARU).
+- `.env.example`, docs/ai/*.
+
+**Test:** tsc clean; new suites 12+17+21 PASS; gemini-hardening 40 PASS; data-storage 34 PASS.
+
+## 2026-12-13 — NITREP Master Directive Iteration 5 — Status Standard, Alarm Engine, Health Score, AI Contribution Registry
+
+**Files:**
+- `src/status/statusStandard.ts` (BARU) — standar status multi-dimensi + helper.
+- `src/alarm/alarmEngine.ts` (BARU) — mesin alarm terpusat.
+- `src/health/healthScore.ts` (BARU) — metodologi health score.
+- `server/aiContributionRegistry.ts` (BARU) — registry kontribusi AI eksternal.
+- `server.ts` — pencatatan kontribusi pada OpenRouter chat/analyze; endpoint registry.
+- `tests/status-standard.test.ts`, `tests/alarm-engine.test.ts`, `tests/health-score.test.ts`, `tests/ai-contribution-registry.test.ts` (BARU).
+- `docs/ai/STATUS_STANDARD.md`, `ALARM_ENGINE.md`, `HEALTH_SCORE_METHODOLOGY.md`, `AI_CONTRIBUTION_REGISTRY.md` (BARU).
+- `package.json` — script test baru + agregat.
+
+**Test:** tsc clean; npm test PASS (semua suite); build OK.
+
+## 2026-12-13 — Data Storage Layer (flat JSON, tanpa DB)
+
+**Files:**
+- `data/knowledge_examples.json` (**BARU**) — Bank Contoh Pintar: pasangan Input Teks Laporan → JSON Dashboard Valid (hasil parser, renderVerified).
+- `data/error_logs.json` (**BARU**) — Rekaman Kegagalan & Kasus Sulit: teks laporan yang membingungkan AI, NaN, atau gagal validasi skema.
+- `tests/data-storage.test.ts` (**BARU**) — validasi struktur & JSON kedua file (34 assert).
+- `package.json` — script `test:data-storage`; dimasukkan ke `npm test`.
+
+**Why:** Penyimpanan berbiaya nol tanpa server database; knowledge base untuk few-shot AI & audit kasus sulit.
+
+**Test:** `npm run test:data-storage` 34 PASS / 0 FAIL; `npm run lint` (tsc) CLEAN.
+
+## 2026-12-13 — Autonomous AI Brain & Persistent Knowledge
+- Tambah `server/aiBrain.ts` (orkestrasi understand/learn/retrieve/correct/runBrainCycle) + alias modul.
+- Wire endpoint `/api/ai/brain/*` dan `/api/brain/*` di `server.ts`.
+- Integrasi brain context ke OpenRouter chat/analyze; analisis tersimpan sebagai candidate knowledge dengan provenance.
+- Tambah `src/services/aiBrain.ts` (client).
+- Tambah `tests/ai-brain.test.ts` (17 PASS) dan script `test:ai-brain`.
+- Dokumen `docs/ai/AI_BRAIN_ARCHITECTURE.md`.
+
+## 2026-12-14 — Pause & Handover — Identity Guard Loop (RIVAL.AI)
+
+**Files:**
+- `server/identity.ts` — perluas `isIdentityQuestion` (siapa yang buat/bikin, chatgpt, openai, gpt, created by, dll.); redaksi klausa "tidak dibuat oleh RIVAL.AI" dan "sistem internal"; tangani negasi; `containsIdentityLeak` menangkap "sistem internal"/"tidak dibuat oleh RIVAL"/"dikembangkan sebagai bagian"; sanitizer negasi → "another AI".
+- `server/knowledgeRetention.ts` — `proposeKnowledge` menolak menyimpan pengetahuan yang mengandung kebocoran identitas.
+- `server.ts` & `server/openrouter.ts` — system prompt diperketat; guard balasan kosong → jawaban identitas publik; field `model` tetap tidak dikembalikan ke klien.
+- `docs/ai/CURRENT_STATE.md`, `docs/handover/*`, `docs/ai/CHANGELOG.md` — pembaruan status pause.
+
+**Test:** tsc clean; build OK (779 ms); test:identity 17/17, test:knowledge-retention 21/21, test:openrouter 12/12, test:ai-brain 17/17 PASS; browser verify (5 pertanyaan identitas → RIVAL.AI tanpa kebocoran).
+
+**Catatan:** Pengembangan di-pause. User akan membuat folder backup aplikasi sebelum tahap berikutnya yang signifikan. Working tree dibiarkan apa adanya (tidak ada commit/deploy).

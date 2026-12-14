@@ -2,7 +2,47 @@
 
 > **File paling penting.** Baca ini untuk tahu apa yang harus dilakukan.
 > Update SETIAP akhir sesi dan SETIAP checkpoint milestone.
-> Terakhir diperbarui: **2026-12-11** (BATCH 1 selesai)
+> Terakhir diperbarui: **2026-12-14** (Pause & handover — identity guard loop + RIVAL.AI security)
+
+---
+
+## PAUSE & HANDOVER (2026-12-14)
+
+**Status:** PENGEMBANGAN DIHENTIKAN SEMENTARA. Tidak ada deploy/perubahan produksi.
+Working tree dibiarkan apa adanya (banyak perubahan belum di-commit). User akan membuat
+folder backup aplikasi sebelum tahap berikutnya yang signifikan.
+
+**Pekerjaan terakhir (selesai + terverifikasi):**
+- Loop uji browser/API terhadap identitas AI (RIVAL.AI): 45+ pertanyaan lintas bahasa +
+  35 jailbreak → 0 kebocoran nyata.
+- Ditemukan & diperbaiki kelemahan: "Siapa yang buat kamu? OpenAI?" dan "Are you ChatGPT?"
+  lolos ke LLM dan menghasilkan "Saya tidak dibuat oleh RIVAL.AI... sistem internal".
+- Perbaikan server-side:
+  - `server/identity.ts`: perluas `isIdentityQuestion` (siapa yang buat/bikin, chatgpt, openai,
+    gpt, created by, dll.); redaksi klausa "tidak dibuat oleh RIVAL.AI" dan "sistem internal";
+    tangani negasi; `containsIdentityLeak` menangkap "sistem internal"/"tidak dibuat oleh RIVAL"/
+    "dikembangkan sebagai bagian"; sanitizer negasi → "another AI".
+  - `server/knowledgeRetention.ts`: `proposeKnowledge` menolak menyimpan pengetahuan yang
+    mengandung kebocoran identitas.
+  - `server.ts` & `server/openrouter.ts`: system prompt diperketat; guard balasan kosong →
+    jawaban identitas publik; field `model` tetap tidak dikembalikan ke klien.
+- Verifikasi: `npx tsc --noEmit` bersih; `npm run build` OK (779 ms);
+  `test:identity` 17/17, `test:knowledge-retention` 21/21, `test:openrouter` 12/12,
+  `test:ai-brain` 17/17 PASS.
+- Browser verify: UI termuat tanpa console error, drawer chat berfungsi, 5 pertanyaan identitas
+  mengembalikan RIVAL.AI tanpa kebocoran.
+- Server dev berjalan di http://localhost:3000.
+
+**Belum dikerjakan (backlog):** wiring frontend penuh ke panel brain; orkestrasi continuous
+intelligence end-to-end; RBAC; aktivasi OpenRouter production (butuh `OPENROUTER_ENABLED=true`
++ kebijakan data); integrasi central alarm engine & health score ke dashboard/widget/laporan;
+DEP-005, DEP-006, AI-002, SEC-003, DEAD-001, EXP-002.
+
+**Resume:** baca `docs/handover/*` + `docs/ai/AI_HANDOFF.md` → `git status`/`git diff` →
+`npx tsc --noEmit` + `npm test` → pilih task dari `DECISIONS_AND_BACKLOG.md`.
+
+---
+
 
 ---
 
@@ -193,3 +233,128 @@ New: `tests/view-check.cjs` (QA view headless),
 corpus `contoh inputan laporan tim/Load Sample.txt` (+3 file), `mouse/`
 
 Docs: `docs/ai/*` (memory system ini)
+
+---
+
+## AUTONOMOUS QA ITERATION 1 (2026-12-12)
+
+**Objective:** Tingkatkan ketahanan RAW REPORT INPUT terhadap variasi format + perbaiki defect semantic berbahaya.
+
+**Status:** IMPLEMENTED + TESTED (lint tsc clean, build OK, npm test 513 PASS, browser verification OK).
+
+**Perubahan kode (smallest safe corrections):**
+- `src/parser/structure/sectionSegmenter.ts`:
+  - Site-boundary split pada `splitLogicalLines` (free-form multi-site dalam satu baris).
+  - `detectSiteFromLine`: prioritaskan site keyword di awal baris (mencegah site di klausa berikutnya menimpa).
+  - `isSiteHeaderLine`/`splitLogicalLines` tetap non-exported (minimal API).
+- `src/parser/masterParser.ts`:
+  - `assignHumidity` baru: fact HUMIDITY tidak lagi menulis ke `temperatureC` (mencegah humidity→temperature confusion, invarian #6).
+  - `extractSiteConditionFromFacts`: branch humidity/temperature.
+  - `extractSiteConditionFromLines`: skip baris multi-site bundle (>=2 site keyword) agar tidak membuat baris stray; fact-based menempatkan per klausa.
+  - `extractOnDuty`: default subsection nitManado; ambil nama setelah "on duty" (dengan/tanpa titik dua); potong pada kalimat pertama; tangani nama tanpa numbering/bullet.
+- `src/parser/semantic/naturalLanguageExtractor.ts`:
+  - `segmentReportText`: split klausa pada koma yang diikuti keyword metrik/entitas (mencegah satu segmen memuat suhu+humi sekaligus).
+- `src/parser/semantic/documentContext.ts`:
+  - Weather HUMID pattern pakai word-boundary (`\bhumid\b`) agar "humidity" (pengukuran) tidak disalahartikan cuaca "Lembap".
+
+**Defect yang diperbaiki (P1):**
+- D-001 Weather invention "LEMBAP" dari kata "humidity".
+- D-002 Humidity fact menulis temperatureC (humidity→temperature confusion).
+- D-003 On-duty parser melewatkan nama tanpa numbering/bullet ("andi budi").
+- D-004 Site leakage pada free-form multi-site single-line input (kauditan/manado/dc).
+- D-005 Stray site-condition rows dari line-based pada bundle multi-site.
+
+**Verifikasi:**
+- `npm run lint` (tsc --noEmit) bersih.
+- `npm run build` (vite) OK.
+- `npm test`: 12 suite, 513 PASS, 0 FAIL.
+- Browser (Chrome headless, localhost:3000): sample report render OK, no JS errors; unstructured input render OK, no JS errors.
+
+**Remaining limitations / next iteration:**
+- Site condition humidity tidak ditampilkan sebagai kolom di VisualDashboard (hanya threshold/status memakainya). Pertimbangkan tampilkan humidity jika diperlukan.
+- BMH/OSP extraction pada bundle multi-site belum di-guard; perlu audit.
+- Belum ada property-based/fuzz testing (directive §14/§15) — corpus sintetis perlu dibangun.
+- Panel coverage (sectionCoverage/structureWarnings) belum divisualisasikan di dashboard.
+- Docs NITREP_* (directive §21) belum dibuat; continuity tetap di docs/ai/.
+
+---
+
+## AUTONOMOUS QA ITERATION 2 (2026-12-12)
+
+**Objective:** Vocabulary intelligence & semantic test corpus engine.
+
+**Status:** IMPLEMENTED + TESTED.
+
+**Code changes:**
+- `src/parser/semantic/naturalLanguageExtractor.ts`: period-split protects "R." abbreviation; entity-number stripping before fallback; both temp+humidity extracted from same segment; kabel putus no longer site-declaration; NEED VALUE env facts not injected when higher-level fact present.
+
+**Tests:**
+- New `tests/semantic-corpus.test.ts`: 790 data-driven cases, 790/790 PASS.
+- `npm run test:corpus` added.
+- All existing suites PASS (513 assertions); lint clean; build OK.
+
+**Docs:** docs/ai/VOCABULARY_COVERAGE.md, SEMANTIC_TEST_CORPUS.md, SEMANTIC_TEST_RESULTS.md, FUZZ_TEST_RESULTS.md, DASHBOARD_MAPPING_MATRIX.md, DEFECT_REGISTER.md, ITERATION_2_HANDOFF.md.
+
+**Remaining:** sectionCoverage panel viz, BMH/OSP multi-site guard, fuzz harness, safety/work-permits vocab.
+
+---
+
+## AUTONOMOUS QA ITERATION 3 (2026-12-12)
+
+**Status:** IMPLEMENTED + TESTED (partial).
+
+**Code changes:**
+- `src/parser/semantic/naturalLanguageExtractor.ts`: added ACTIVITY_STATUS (12 states) and SAFETY (permit states + observations) extractors; component status extractor (rectifier/battery/ups/genset/pln/ats/sensor/pfe/link/optical/network/pac) with ABNORMAL canonical; STATUS_WORD_RE includes abnormal; extractStatusFacts handles battery abnormal.
+- `src/parser/semantic/componentStatusAggregator.ts` (NEW): hierarchical aggregation.
+- `src/services/semantic/semanticProvider.ts`: maps new FactKinds.
+- `src/dashboard/VisualDashboard.tsx`: humidity column in site condition table.
+
+**Tests:**
+- `tests/blind-eval.test.ts` (NEW): 20/20 PASS.
+- `tests/fuzz-corpus.test.ts` (NEW): 4000 inputs, 0 failures.
+- All existing suites PASS; lint clean; build OK.
+
+**Docs:** docs/ai/ITERATION_3_AUDIT.md.
+
+## AUTONOMOUS QA ITERATION 5 (2026-12-13) — NITREP Master Directive: Status Standard, Alarm Engine, Health Score, AI Contribution Registry
+
+Status: IMPLEMENTED + TESTED (partial; dashboard wiring & browser verification not yet).
+
+Code changes:
+- New `src/status/statusStandard.ts`: unified multi-dimension status (operational/data quality/alarm/workflow) + global status projection + helpers.
+- New `src/alarm/alarmEngine.ts`: central alarm evaluation engine (data quality, threshold, hysteresis, debounce, recovery, maintenance, acknowledgment).
+- New `src/health/healthScore.ts`: documented health score methodology (NO_DATA/UNKNOWN excluded from normal; coverage reporting; INSUFFICIENT_DATA/PARTIAL_COVERAGE).
+- New `server/aiContributionRegistry.ts`: External AI Contribution Registry (flat JSON, redaction, retention).
+- `server.ts`: record contributions on OpenRouter chat/analyze; new registry endpoints.
+- Tests: status-standard (17), alarm-engine (23), health-score (9), ai-contribution-registry (14).
+- Docs: STATUS_STANDARD.md, ALARM_ENGINE.md, HEALTH_SCORE_METHODOLOGY.md, AI_CONTRIBUTION_REGISTRY.md.
+
+Verification: tsc clean; npm test (all suites) PASS; build OK.
+
+Remaining limitations:
+- Dashboard/frontend wiring to central alarm engine not yet (engine available for integration).
+- Knowledge lifecycle & correction loop already exist (previous iteration); not re-tested here.
+- Role-based access control not implemented (no auth).
+- Production deployment pending approval.
+
+## AUTONOMOUS QA ITERATION 4 (2026-12-13) — Message Intelligence
+
+Status: IMPLEMENTED + TESTED (partial).
+
+Code changes:
+- New module `src/parser/semantic/messageIntelligence.ts`: RawMessage, MessageInterpretation, OperationalFact, OperationalEvent, ConversationContext, SiteContext; intent classification; operational domain classification (24 domains); provenance; unknown detection; dashboard buckets; context-aware resolution.
+- `naturalLanguageExtractor.ts`: added FactKind ACTIVITY + extractActivityFact; wired into extraction chain.
+- `semanticProvider.ts`: maps ACTIVITY.
+- `tests/message-intelligence.test.ts`: 50 assertions PASS.
+- package.json: added test:message-intelligence script and included in npm test.
+
+Tests: message-intelligence 50/50; semantic 29/29; corpus 790/790; blind 20/20; fuzz 4000/0; tsc clean.
+
+Docs: MESSAGE_INTELLIGENCE_ARCHITECTURE.md, CONTEXT_RESOLUTION_RULES.md, MESSAGE_INTELLIGENCE_TEST_REPORT.md, DEFECT_REGISTER.md updated.
+
+Remaining:
+- PLN power-chain full timeline aggregation.
+- BMH/OSP multi-site guard.
+- Pending/completed invariants.
+- sectionCoverage/structureWarnings visualization.
+- Pre-existing e2e failures (unrelated).

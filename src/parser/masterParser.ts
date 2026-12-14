@@ -40,12 +40,15 @@ import {
   BmhSecurityItem,
   MeasurementStatus,
   createEmptyReportState,
+  getCurrentReportDate,
   createSessionMeta,
   WeatherCanonical,
   ExecutiveFocus,
   SemanticObservation
 } from '../schema/types';
 import { extractDocumentContext, isoToDisplay, DocumentContext } from './semantic/documentContext';
+import { segmentReport, type SegmentationResult, type ReportSectionKind } from './structure/sectionSegmenter';
+import { sanitizeReportState } from './validation/reportStateValidator';
 
 // -------------------------------------------------------------
 // Helper numerik
@@ -76,6 +79,23 @@ function opticalChannelStatus(tx: number | null, rx: number | null): Measurement
   if (rxRes) status = worstStatus(status, rxRes.status);
   if (txRes) status = worstStatus(status, txRes.status);
   return status;
+}
+
+/** Status DWDM: merah (ALERT) bila RX atau TX melewati threshold;
+ *  kuning (WATCH) bila HANYA Span Loss yang melewati threshold;
+ *  hijau (NORMAL) bila semuanya dalam batas. */
+function dwdmSpanLossStatus(tx: number | null, rx: number | null): MeasurementStatus {
+  if (tx === null || rx === null) return 'NO_DATA';
+  const rxRes = evaluateThresholdValue(rx, { parameter: 'RX_POWER' });
+  const txRes = evaluateThresholdValue(tx, { parameter: 'TX_POWER' });
+  const loss = Math.round((tx - rx) * 100) / 100;
+  const spanRes = evaluateThresholdValue(loss, { parameter: 'SPAN_LOSS' });
+  const rxExceed = !!rxRes && rxRes.status !== 'NORMAL';
+  const txExceed = !!txRes && txRes.status !== 'NORMAL';
+  const spanExceed = !!spanRes && spanRes.status !== 'NORMAL';
+  if (rxExceed || txExceed) return 'ALERT';
+  if (spanExceed) return 'WATCH';
+  return 'NORMAL';
 }
 
 // -------------------------------------------------------------
@@ -273,7 +293,7 @@ function extractDwdmChannels(text: string): DwdmChannelItem[] {
     if (ch) {
       if (vals.rx !== null) ch.rxPower = vals.rx;
       if (vals.tx !== null) ch.txPower = vals.tx;
-      ch.status = opticalChannelStatus(ch.txPower, ch.rxPower);
+      ch.status = dwdmSpanLossStatus(ch.txPower, ch.rxPower);
     }
   }
   return channels;
@@ -558,6 +578,37 @@ function assignTemperature(
   if (unitAc && unitAc !== '—') row.unitAc = unitAc;
 }
 
+function assignHumidity(
+  state: CanonicalReportState,
+  site: SiteId | undefined,
+  room: string,
+  value: number
+): void {
+  const group: RoomConditionItem['locationGroup'] = site
+    ? SITE_TO_GROUP[site]
+    : 'SITE TIDAK DISEBUT';
+  const slotDef = ROOM_TO_SLOT[room.toUpperCase()] || { roomName: room.startsWith('R.') || room.startsWith('R ') ? room : `R. ${room}` };
+  const expectedName = slotDef.roomName.toLowerCase();
+  let row = state.siteCondition.find(
+    r => r.locationGroup === group && r.roomName.toLowerCase() === expectedName
+  );
+  if (!row) {
+    row = {
+      id: `dyn-${Date.now()}-${state.siteCondition.length}`,
+      locationGroup: group,
+      roomName: slotDef.roomName,
+      unitAc: '—',
+      temperatureC: null,
+      humidityPct: null,
+      status: 'NO_DATA'
+    };
+    state.siteCondition.push(row);
+  }
+  row.humidityPct = value;
+  const th = evaluateThresholdValue(value, { parameter: 'HUMIDITY', site: group, room: row.roomName });
+  if (th) row.status = th.status;
+}
+
 function extractSiteConditionFromFacts(
   state: CanonicalReportState,
   facts: ExtractedFact[],
@@ -585,31 +636,36 @@ function extractSiteConditionFromFacts(
     if (fact.kind !== 'TEMPERATURE' && fact.kind !== 'HUMIDITY') continue;
     if (fact.invalid) continue; // validator menolak nilai tidak fisik
     if (consumedLines.has(normForMatch(fact.rawSegment))) continue;
+    const isHum = fact.kind === 'HUMIDITY';
     if (fact.requiresContext && fact.value === null) {
       // Butuh nilai/site: hanya set slot jika site+room jelas
       if (fact.site && fact.room) {
-        assignTemperature(state, fact.site, fact.room, null);
+        if (isHum) assignHumidity(state, fact.site, fact.room, 0);
+        else assignTemperature(state, fact.site, fact.room, null);
       }
       continue;
     }
     if (fact.value === null || fact.value === undefined) continue;
     if (!fact.room) {
-      if (fact.site && fact.fromContext && canInferDefaultRoom) {
+      if (fact.site && fact.fromContext && canInferDefaultRoom && !isHum) {
         // Inference: satu-satunya suhu laporan -> MMR (ruangan utama), needsReview
         assignTemperature(state, fact.site, 'MMR', fact.value);
       } else if (fact.site && fact.fromContext) {
         // V2 Req #24: dynamic observation — baris dinamis JUJUR (ruangan tidak
         // disebut); data tidak dibuang dan TIDAK ditempel ke ruangan acak.
-        assignTemperature(state, fact.site, 'Ruangan tidak disebut', fact.value);
+        if (isHum) assignHumidity(state, fact.site, 'Ruangan tidak disebut', fact.value);
+        else assignTemperature(state, fact.site, 'Ruangan tidak disebut', fact.value);
       } else if (!fact.site) {
         // V2.1 (Master #1/#5): suhu valid TANPA site (mis. "MMR 30°C") TETAP
         // tampil — group dinamis "SITE TIDAK DISEBUT", tidak ditempel ke site mana pun.
         // Room pun bisa absen ("Suhu 30°C") → baris dinamis jujur, bukan crash/dibuang.
-        assignTemperature(state, undefined, fact.room ?? 'Ruangan tidak disebut', fact.value);
+        if (isHum) assignHumidity(state, undefined, fact.room ?? 'Ruangan tidak disebut', fact.value);
+        else assignTemperature(state, undefined, fact.room ?? 'Ruangan tidak disebut', fact.value);
       }
       continue;
     }
-    assignTemperature(state, fact.site, fact.room, fact.value);
+    if (isHum) assignHumidity(state, fact.site, fact.room, fact.value);
+    else assignTemperature(state, fact.site, fact.room, fact.value);
   }
 }
 
@@ -620,7 +676,7 @@ function extractSiteConditionFromFacts(
  * 3. "*Battery Room:*" + "* Temperature: 21°C/62"  (Building Security: suhu+humidity)
  * 4. Header site: "A. Lokasi CLS KAUDITAN" / "CLS KAUDITAN:" / "== 2nd Floor ==" konteks
  */
-function extractSiteConditionFromLines(text: string, state: CanonicalReportState): Set<string> {
+function extractSiteConditionFromLines(text: string, state: CanonicalReportState, segmentation?: SegmentationResult): Set<string> {
   let currentSite: SiteId | undefined;
   let pendingRoom: string | undefined;
   let pendingAc: string | undefined;
@@ -680,9 +736,24 @@ function extractSiteConditionFromLines(text: string, state: CanonicalReportState
     return tokens.length ? tokens.join(' | ') : undefined;
   };
 
-  for (const rawLine of text.split('\n')) {
+  // Sumber baris: segmentation (scoped) bila ada, fallback ke text.split.
+  const sourceLines: Array<{ raw: string; site?: SiteId }> = segmentation
+    ? segmentation.lines.map(cl => ({ raw: cl.raw, site: cl.site }))
+    : text.split('\n').map(r => ({ raw: r }));
+
+  for (const sl of sourceLines) {
+    const rawLine = sl.raw;
     const line = rawLine.replace(/\*/g, '').replace(/\s+/g, ' ').trim();
     if (!line) continue;
+
+    // Multi-site bundle (>=2 site keyword dalam satu baris): lewati ekstraksi
+    // line-based agar tidak membuat baris stray; biarkan fact-based yang
+    // menempatkan per klausa (site-aware).
+    const siteKwCount = (line.toLowerCase().match(/kauditan|manado\s*minahasa|minahasa|dc\s*mdo\s*centrum|centrum/g) || []).length;
+    if (siteKwCount >= 2) continue;
+
+    // Site scoped: jika segmentation memberi site, pakai (override currentSite)
+    if (sl.site) currentSite = sl.site;
 
     // Header site group (beberapa varian nyata)
     if (/^a\.?\s*lokasi\s*cls\s*kauditan/i.test(line) || /^cls\s*kauditan\s*:?$/i.test(line)) { currentSite = 'KAUDITAN'; pendingRoom = undefined; continue; }
@@ -751,13 +822,20 @@ function extractSiteConditionFromLines(text: string, state: CanonicalReportState
 // Ekstraksi BBM / BMH / On Duty / Metadata
 // -------------------------------------------------------------
 
-function extractBbm(text: string, state: CanonicalReportState): void {
+function extractBbm(text: string, state: CanonicalReportState, segmentation?: SegmentationResult): void {
   // V2.1 (Master #4): site/genset DARI SECTION HEADER yang aktif ("A. Lokasi CLS
   // KAUDITAN" jauh di atas baris BBM) — bukan hanya kata di baris yang sama.
   let currentSite: 'KAUDITAN' | 'MANADO_MINAHASA' | 'DC_MDO_CENTRUM' | undefined;
 
-  for (const rawLine of text.split('\n')) {
+  const bbmSource: Array<{ raw: string; site?: SiteId }> = segmentation
+    ? segmentation.lines.map(cl => ({ raw: cl.raw, site: cl.site }))
+    : text.split('\n').map(r => ({ raw: r }));
+
+  for (const sl of bbmSource) {
+    const rawLine = sl.raw;
     const line = rawLine.trim();
+
+    if (sl.site) currentSite = sl.site;
 
     // Track section header site (varian corpus: "A. Lokasi CLS KAUDITAN",
     // "B.Lokasi DC MDO CENTRUM", "C. Lokasi CLS MANADO-MINAHASA")
@@ -894,17 +972,17 @@ const BMH_ITEM_PATTERN = /^\s*(BMH\s+[A-Za-z0-9\- ]+?|SEA-US\s+Line\s*\d|IGG\s+L
 
 /** Negasi / penanda OK eksplisit dari operator ("tanpa aktivitas", "🆗"). */
 const BMH_CLEAR_RE = /\b(tidak|tanpa|nihil|belum)\b|🆗|✅/iu;
-/** Aktivitas RISIKO TINGGI di rute kabel: pekerjaan pihak ke-3, galian, dsb. */
-const BMH_ALERT_RE = /pihak\s*(ke\s*[- ]?)?(3|tiga)|third\s*party|galian|penggalian|excavat|penambangan|dredg|konstruksi|construction|jangkar|anchor|kabel\s*(putus|terputus)|cable\s*(fault|break)/i;
-/** Pekerjaan terencana / pemeliharaan (perbaikan drainase, pedestal, dsb). */
-const BMH_WORK_RE = /pekerjaan|perbaikan|pemeliharaan|maintenance|aktivitas|activity|pedestal|drainase|pemasangan|instalasi|survey|⚒|🚧/iu;
+/** Kabel cut / fault / break terkonfirmasi (risiko tinggi) -> ABNORMAL (merah). */
+const BMH_ALERT_RE = /kabel\s*(putus|terputus|cut|patah)|cable\s*(cut|fault|break|breakage)|putus\s*(kabel|fiber)|fiber\s*cut|jangkar|anchor\s*(strike|damage)/i;
+/** Pekerjaan / aktivitas pihak ketiga (monitoring, kuning) — bukan gangguan. */
+const BMH_WORK_RE = /pihak\s*(ke\s*[- ]?)?(3|tiga)|third\s*party|galian|penggalian|excavat|penambangan|dredg|konstruksi|construction|pekerjaan|perbaikan|pemeliharaan|maintenance|aktivitas|activity|pedestal|drainase|pemasangan|instalasi|survey|⚒|🚧/iu;
 
 /**
  * Severity item BMH/OSP dari teks status operator (bukan keyword-nearest).
  *   NORMAL     : 🆗 / "tanpa aktivitas" / negasi jelas.
- *   ABNORMAL   : aktivitas pihak ke-3 / galian / risiko tinggi lain.
- *   MONITORING : pekerjaan terencana (perbaikan drainase, pedestal, dst.) —
- *                perlu pengawasan, bukan kegagalan perangkat.
+ *   ABNORMAL   : kabel cut / fault / break terkonfirmasi (risiko tinggi).
+ *   MONITORING : pekerjaan/aktivitas pihak ketiga (galian, perbaikan, dsb.) —
+ *                perlu pengawasan, bukan gangguan.
  */
 function classifyBmhStatus(statusText: string): MeasurementStatus {
   if (BMH_CLEAR_RE.test(statusText)) return 'NORMAL';
@@ -919,9 +997,12 @@ function classifyBmhStatus(statusText: string): MeasurementStatus {
  *  b) "IGG:" + "Line 1 - Ruas: ..." + "Ket: Terpantau Ada Pekerjaan Pihak ke 3"  (status di baris Ket:)
  *  c) "SEA-US :" + "* Line 1 : tanpa aktivitas pihak ke-3."
  */
-function extractBmhItems(text: string, state: CanonicalReportState): Set<string> {
+function extractBmhItems(text: string, state: CanonicalReportState, segmentation?: SegmentationResult): Set<string> {
   const consumed = new Set<string>();
-  const lines = text.split('\n');
+  const lines = segmentation ? segmentation.lines.map(cl => cl.raw) : text.split('\n');
+  const lineKinds: ReportSectionKind[] = segmentation
+    ? segmentation.lines.map(cl => cl.kind)
+    : lines.map(() => 'UNKNOWN' as ReportSectionKind);
 
   const upsert = (itemName: string, statusText: string, rawLine?: string) => {
     const row = state.bmhSecurity.find(b => b.itemName.toLowerCase() === itemName.toLowerCase());
@@ -947,6 +1028,12 @@ function extractBmhItems(text: string, state: CanonicalReportState): Set<string>
     const line = raw.replace(/[*•]/g, '').replace(/\s+/g, ' ').trim();
     if (!line) continue;
 
+    // Reset konteks sistem saat memasuki section non-BMH (scoped)
+    const lk = lineKinds[li];
+    if (lk && lk !== 'BMH_OSP' && lk !== 'UNKNOWN' && lk !== 'HEADER' && !/^OPTICAL_/i.test(lk)) {
+      systemCtx = null;
+    }
+
     // Header konteks sistem (baris pendek, tanpa angka)
     const sysHeader = line.match(/^(BMH\s+[A-Za-z]+|SEA-US|IGG|OSP\s+Telin|Fraunthall\s+[A-Za-z]+|Jalur\s+Kabel\s+Laut\s+\w+)\s*:?$/i);
     if (sysHeader) {
@@ -958,14 +1045,26 @@ function extractBmhItems(text: string, state: CanonicalReportState): Set<string>
     const ket = line.match(/^ket\s*:\s*(.+)$/i);
     if (ket) {
       // cari item terakhir pada 3 baris sebelumnya
+      let statusText = ket[1].trim();
+      if (!statusText) {
+        // "Ket:" kosong -> ambil baris berikutnya (bullet) sebagai status
+        for (let m = li + 1; m < lines.length && m <= li + 4; m++) {
+          const nxt = lines[m].replace(/[*•⦁]/g, '').replace(/\s+/g, ' ').trim();
+          if (!nxt) continue;
+          if (/^(line|seg|segmen|ruas|bmh|sea-us|igg|osp|fraunthall|jalur|ket\s*:)/i.test(nxt)) break;
+          statusText += (statusText ? ' ' : '') + nxt;
+        }
+      }
       for (let k = li - 1; k >= Math.max(0, li - 3); k--) {
         const prev = lines[k].replace(/[*•]/g, '').replace(/\s+/g, ' ').trim();
         const itemM = prev.match(/((?:line|segmen|seg|ruas)\s*\d|[A-Z]{2,}[\w\s-]*)/i);
         const hasItemHint = /line|segmen|seg|ruas|bmh/i.test(prev);
         if (hasItemHint) {
           const label = (itemM?.[1] || prev).trim();
-          const full = systemCtx ? `${systemCtx} ${label}`.trim() : label;
-          upsert(full, ket[1].trim());
+          const lu = label.toUpperCase();
+          const su = (systemCtx || '').toUpperCase();
+          const full = systemCtx && !lu.includes(su) ? `${systemCtx} ${label}`.trim() : label;
+          upsert(full, statusText || ket[1].trim());
           consumed.add(lines[k].trim());
           consumed.add(raw.trim());
           break;
@@ -998,41 +1097,77 @@ function extractBmhItems(text: string, state: CanonicalReportState): Set<string>
  * di awal baris. Roster laporan TERBARU menggantikan roster lama (exact session),
  * tanpa menghapus patch bila laporan baru tidak menyebut On Duty sama sekali.
  */
-function extractOnDuty(text: string, state: CanonicalReportState): void {
-  const lines = text.split('\n').map(l => l.trim());
+function extractOnDuty(text: string, state: CanonicalReportState, segmentation?: SegmentationResult): void {
+  const lines = segmentation ? segmentation.lines.map(cl => cl.raw.trim()) : text.split('\n').map(l => l.trim());
   let inSection = false;
   let subsection: 'nitManado' | 'patroli' | null = null;
   let subsectionResetDone = false;
 
-  for (const line of lines) {
+  const isHeader = (line: string) => /^[A-Z][A-Z0-9 &()\\/\\-]{3,}:?$/.test(line) && !/on\s*duty/i.test(line);
+  const isStatusLine = (line: string) => /^(stanby|standby|sakit|cuti|izin|libur|off|leave|nihil)\b/i.test(line);
+  const isVehicleLine = (line: string) => /DB\s*\d|kendaraan|vehicle|motor|car|mobil/i.test(line);
+
+  const addNames = (raw: string, target: string[]) => {
+    const parts = raw.split(/[,;&]|\bdan\b|\//i).map(p => p.trim()).filter(Boolean);
+    for (const p of parts) {
+      let name = p.replace(/\s*[-–]\s*(squad|tim|team|shift|pos|unit)\b.*$/i, '').trim();
+      name = name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      if (!name || isStatusLine(name) || isVehicleLine(name)) continue;
+      if (!/[A-Za-z]{3,}/.test(name)) continue;
+      if (name.length > 60) continue;
+      if (!target.includes(name)) target.push(name);
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
     if (/on\s*duty/i.test(line)) {
-      // Subsection header bisa di tengah baris — cek patroli dulu (spesifik)
-      if (/patroli/i.test(line)) {
+      // Tentukan subsection target
+      let target: 'nitManado' | 'patroli' | null = null;
+      if (/patroli/i.test(line)) target = 'patroli';
+      else if (/nit\s*[-–]?\s*manado|\bmanado\b/i.test(line)) target = 'nitManado';
+      else target = 'nitManado'; // default: laporan NIT Manado
+
+      if (target === 'patroli') {
         if (!subsectionResetDone) { subsection = 'patroli'; state.onDuty.patroli = []; subsectionResetDone = true; }
         else subsection = 'patroli';
-        inSection = true;
-        continue;
-      }
-      if (/nit\s*[-–]?\s*manado|\bmanado\b/i.test(line)) {
+      } else {
         if (!subsectionResetDone) { subsection = 'nitManado'; state.onDuty.nitManado = []; subsectionResetDone = true; }
-        else subsection = 'nitManado';
-        inSection = true;
-        continue;
+        else if (!subsection) subsection = 'nitManado';
       }
-      if (!inSection) inSection = true;
+      inSection = true;
+      // Ambil nama setelah 'on duty' (dengan atau tanpa titik dua)
+      const odMatch = line.match(/on\s*duty\s*[:\-–]?\s*(.*)$/i);
+      const remainder = odMatch ? odMatch[1].trim() : '';
+      const afterColon = line.split(':')[1];
+      const namesSource = (afterColon && afterColon.trim()) ? afterColon.trim() : remainder;
+      const firstSentence = (namesSource || '').split(/[.;]/)[0].trim();
+      if (firstSentence && subsection) addNames(firstSentence.replace(/^nit\s*[-–]?\s*manado\s*/i, '').replace(/^patroli\s*/i, '').trim(), state.onDuty[subsection]);
       continue;
     }
+
     if (!inSection) continue;
     if (/^nit\s*[-–]?\s*manado/i.test(line)) { subsection = 'nitManado'; continue; }
     if (/^patroli/i.test(line)) { subsection = 'patroli'; continue; }
-    if (/^[A-Z][A-Z0-9 &()\/\-]{3,}:?$/.test(line)) break; // header section berikutnya (dengan/tanpa colon)
-    if (/^[=*\-_.\s]+$/.test(line)) continue; // separator dekoratif
+    if (isHeader(line)) break;
+    if (/^[=*_.\s-]+$/.test(line)) continue;
+    if (!subsection) continue;
 
     const nameMatch = line.match(/^\d+[.)]\s*(.+)$/);
-    if (nameMatch && subsection) {
-      const name = nameMatch[1].trim();
-      const list = state.onDuty[subsection];
-      if (name && !list.includes(name)) list.push(name);
+    if (nameMatch) { addNames(nameMatch[1].trim(), state.onDuty[subsection]); continue; }
+
+    const bulletMatch = line.match(/^[•⦁●▪◦*\-]\s*(.+)$/);
+    if (bulletMatch) {
+      const content = bulletMatch[1].trim();
+      if (isStatusLine(content) || isVehicleLine(content)) continue;
+      addNames(content, state.onDuty[subsection]);
+      continue;
+    }
+
+    if (!/[:]/.test(line) && !isStatusLine(line) && !isVehicleLine(line) && /^[A-Za-z][A-Za-z\s.'-]{4,40}$/.test(line)) {
+      addNames(line, state.onDuty[subsection]);
     }
   }
 }
@@ -1152,19 +1287,26 @@ function computeExecutiveSummary(state: CanonicalReportState, faultDetected: boo
   state.executiveSummary.sitePowerStatus = summarize(hasSiteData, 'NORMAL');
   state.executiveSummary.sitePowerNote = hasSiteData ? 'Suhu ruangan sesuai input operator' : '—';
 
+  const bmhWorst = worstOf(
+    state.bmhSecurity.filter(b => b.status !== 'NO_DATA').map(b => b.status)
+  );
   if (state.thirdPartyActivity) {
-    // Severity ringkasan mengikuti status item terburuk: aktivitas pihak ke-3 /
-    // galian = ABNORMAL, pekerjaan terencana = MONITORING (bukan selalu merah).
-    const bmhWorst = worstOf(
-      state.bmhSecurity.filter(b => b.status !== 'NO_DATA').map(b => b.status)
-    );
+    // Aktivitas pihak ketiga = MONITORING (kuning) kecuali ada indikasi
+    // kabel putus terkonfirmasi (ABNORMAL/merah).
     state.executiveSummary.ospBmhStatus =
       state.thirdPartyActivity.status === 'DETECTED'
         ? (bmhWorst === 'ABNORMAL' ? 'ABNORMAL' : 'MONITORING')
         : (bmhWorst === 'ABNORMAL' || bmhWorst === 'MONITORING' ? bmhWorst : 'NORMAL');
     state.executiveSummary.ospBmhNote = state.thirdPartyActivity.label;
   } else {
-    state.executiveSummary.ospBmhStatus = summarize(hasBmh, 'NORMAL');
+    // Tanpa aktivitas pihak ketiga: indikator tetap kuning/merah hanya jika
+    // ada item BMH/OSP yang abnormal; selain itu NORMAL.
+    state.executiveSummary.ospBmhStatus =
+      bmhWorst === 'ABNORMAL'
+        ? 'ABNORMAL'
+        : (bmhWorst === 'MONITORING' || bmhWorst === 'WATCH'
+          ? 'MONITORING'
+          : summarize(hasBmh, 'NORMAL'));
     state.executiveSummary.ospBmhNote = hasBmh ? 'Sesuai laporan patroli/security' : '—';
   }
 }
@@ -1188,7 +1330,7 @@ export function parseRawOperationalReport(
   if (!validity.isValid) {
     const emptyState = createEmptyReportState();
     emptyState.rawReportText = rawInput;
-    return emptyState;
+    return sanitizeReportState(emptyState);
   }
 
   // [2] RESOLVING CONTEXT — text recovery + document context engine
@@ -1196,6 +1338,8 @@ export function parseRawOperationalReport(
   // 1. Text recovery
   const recovery = runTextRecoveryPipeline(rawInput);
   const text = recovery.cleanedText;
+  // Section-first: segmentasi span section (scoped) sebelum ekstraksi.
+  const segmentation: SegmentationResult = segmentReport(text);
 
   // 2. Base state: PATCH UPDATE (Requirement #19)
   const isMergeMode = !!baseState?.isParsed;
@@ -1230,7 +1374,7 @@ export function parseRawOperationalReport(
   } else if (docCtx.dateIso) {
     state.metadata.reportDayDate = isoToDisplay(docCtx.dateIso);
   } else if (!isMergeMode) {
-    state.metadata.reportDayDate = '—';
+    state.metadata.reportDayDate = getCurrentReportDate();
   }
 
   //    V2 Req #10: weather sebagai semantic entity (controlled vocabulary).
@@ -1319,12 +1463,12 @@ export function parseRawOperationalReport(
   }
 
   // 8. SITE CONDITION — dari baris tabel format, lalu semantic facts (fill gap saja)
-  const consumedTempLines = extractSiteConditionFromLines(text, state);
+  const consumedTempLines = extractSiteConditionFromLines(text, state, segmentation);
   extractSiteConditionFromFacts(state, facts, consumedTempLines);
 
   // 9. BBM
   if (/bbm|solar|genset|tank/i.test(text)) {
-    extractBbm(text, state);
+    extractBbm(text, state, segmentation);
   }
   // 9b. V2 WIRE: fakta FUEL dari semantic engine -> state.bbmGenset (root cause fix)
   applyFuelFacts(state, facts);
@@ -1335,7 +1479,7 @@ export function parseRawOperationalReport(
   onProgress?.(6, 'Mapping information...');
 
   // 10. BMH & OSP SECURITY (item-level)
-  const consumedItemSegments = extractBmhItems(text, state);
+  const consumedItemSegments = extractBmhItems(text, state, segmentation);
 
   // 11. THIRD PARTY ACTIVITY (global, negation-aware — skip baris item BMH)
   const thirdPartyFacts = facts.filter(
@@ -1370,7 +1514,7 @@ export function parseRawOperationalReport(
   }
 
   // 12. ON DUTY & KESIMPULAN
-  if (/on\s*duty/i.test(text)) extractOnDuty(text, state);
+  if (/on\s*duty/i.test(text)) extractOnDuty(text, state, segmentation);
   extractConclusionNextFocus(text, state);
 
   // 13. Status facts (genset/battery) -> kesimpulan jujur
@@ -1410,7 +1554,7 @@ export function parseRawOperationalReport(
   onProgress?.(7, 'Building dashboard...');
 
   // 15. Visibility (union dengan state lama pada merge mode)
-  const visibility = computeSectionVisibility(text, validity.detectedCategories);
+  const visibility = computeSectionVisibility(text, validity.detectedCategories, segmentation);
   state.visibility = isMergeMode && baseState?.visibility
     ? {
         ...visibility,
@@ -1473,8 +1617,47 @@ export function parseRawOperationalReport(
   //     (bukan kutipan acak raw text; scope kesimpulan = scope evidence).
   state.executiveFocus = buildExecutiveFocus(state);
 
+  // [7b] COVERAGE AUDIT — section terdeteksi vs data terekstrak
+  try {
+    const counts: Record<string, number> = {};
+    const add = (k: string, n: number) => { counts[k] = (counts[k] || 0) + n; };
+    add('SITE_CONDITION', state.siteCondition.filter(r => r.temperatureC !== null || r.humidityPct !== null).length);
+    add('BBM_GENSET', state.bbmGenset.filter(b => b.dailyTankLiters !== null || b.mainTankLiters !== null).length);
+    add('BMH_OSP', state.bmhSecurity.filter(b => b.status !== 'NO_DATA').length);
+    add('ON_DUTY', state.onDuty.nitManado.length + state.onDuty.patroli.length);
+    add('PFE_SEA_US', state.pfe.seaUsConverters.filter(c => c.currentMa !== null).length + (state.pfe.seaUsTotal.currentMa !== null ? 1 : 0) + (state.pfe.seaUsTotal.status !== 'NO_DATA' && state.pfe.seaUsConverters.every(c => c.currentMa === null) ? 1 : 0));
+    add('PFE_BIFROST', Object.values(state.pfe.bifrost).flatMap(b => [b.pu1, b.pu2]).filter(v => v !== null).length);
+    add('OPTICAL_SEA_US', state.optical.seaUsChannels.filter(c => c.txPower !== null || c.rxPower !== null).length);
+    add('OPTICAL_IGG', state.optical.iggChannels.filter(c => c.txPower !== null || c.rxPower !== null).length);
+    add('OPTICAL_DWDM', state.optical.dwdmChannels.filter(c => c.txPower !== null || c.rxPower !== null).length);
+    add('WEATHER', state.metadata.weather && state.metadata.weather !== '—' ? 1 : 0);
+    add('CONCLUSION', state.conclusion.length);
+    add('NEXT_FOCUS', state.nextFocus.length);
+    add('SECURITY', state.thirdPartyActivity ? 1 : 0);
+    add('TEAM_HEALTH', /kesehatan|health/i.test(text) ? 1 : 0);
+
+    const cov: NonNullable<CanonicalReportState['sectionCoverage']> = [];
+    const warnings: string[] = [];
+    for (const sp of segmentation.spans) {
+      if (sp.kind === 'UNKNOWN' || sp.kind === 'HEADER' || sp.kind === 'NOTES') continue;
+      const extracted = counts[sp.kind] || 0;
+      const lineCount = sp.text.split('\n').filter(l => l.trim()).length;
+      const status: 'OK' | 'EMPTY' | 'UNLABELED' =
+        lineCount === 0 ? 'UNLABELED' : extracted > 0 ? 'OK' : 'EMPTY';
+      cov.push({ kind: sp.kind, heading: sp.heading || sp.kind, lineCount, site: sp.site, extracted, status });
+      if (status === 'EMPTY' && lineCount >= 2) {
+        warnings.push(`Section "${sp.heading || sp.kind}" terdeteksi (${lineCount} baris) tetapi tidak ada data terekstrak.`);
+      }
+    }
+    state.sectionCoverage = cov;
+    state.structureWarnings = warnings;
+  } catch {
+    state.sectionCoverage = [];
+    state.structureWarnings = [];
+  }
+
   state.isParsed = true;
-  return state;
+  return sanitizeReportState(state);
 }
 
 // -------------------------------------------------------------
@@ -1662,13 +1845,28 @@ function buildExecutiveFocus(state: CanonicalReportState): ExecutiveFocus {
   const rank: Record<string, number> = { ALERT: 4, ABNORMAL: 4, WATCH: 3, MONITORING: 3, NORMAL: 2, OK: 2, NO_DATA: 1, NOT_REPORTED: 0 };
   const bump = (s: MeasurementStatus) => { if ((rank[s] ?? 0) > (rank[worst] ?? 0)) worst = s; };
 
+  // Satu temuan = satu JUDUL singkat (WHAT + WHERE), tanpa deskripsi panjang.
+  // Dipakai panel EXCEPTION / TEMUAN agar operator cepat tahu apa yang dicek.
+  const exceptionItems: NonNullable<ExecutiveFocus['exceptionItems']> = [];
+  const addException = (
+    type: NonNullable<ExecutiveFocus['exceptionItems']>[number]['type'],
+    title: string,
+    confidence?: number
+  ) => {
+    const clean = title.replace(/\s+/g, ' ').trim();
+    if (!clean || exceptionItems.some(x => x.text.toLowerCase() === clean.toLowerCase())) return;
+    exceptionItems.push({ type, text: clean, confidence });
+    exceptions.push(clean);
+  };
+  const hasExceptionLike = (re: RegExp) => exceptionItems.some(x => re.test(x.text));
+
   // Temperatur ruangan terverifikasi
   for (const r of state.siteCondition) {
     if (r.temperatureC === null) continue;
     verifiedCount++;
     keyObs.push(`Suhu ${r.roomName} (${r.locationGroup}): ${r.temperatureC}°C`);
     if (r.status === 'WATCH' || r.status === 'ABNORMAL' || r.status === 'ALERT') {
-      exceptions.push(`Suhu ${r.roomName} (${r.locationGroup}) ${r.temperatureC}°C — status ${r.status}`);
+      addException('WARNING', `Suhu di luar ASHRAE — ${r.roomName}`);
       bump(r.status);
     }
   }
@@ -1692,7 +1890,7 @@ function buildExecutiveFocus(state: CanonicalReportState): ExecutiveFocus {
     keyObs.push(`PFE SEA-US converter: ${convReported.map(c => `${c.name} ${c.currentMa} mA`).join(', ')}`);
     for (const c of convReported) bump(c.status);
     if (convReported.some(c => c.status === 'WATCH' || c.status === 'ABNORMAL' || c.status === 'ALERT')) {
-      exceptions.push(`PFE SEA-US converter di luar band normal (${convReported.filter(c => c.status !== 'NORMAL').map(c => c.name).join(', ')})`);
+      addException('WARNING', 'PFE converter di luar band normal');
     }
   } else if (state.pfe.seaUsTotal.status === 'NORMAL' && state.pfe.seaUsConverters.every(c => c.currentMa === null && c.status === 'NORMAL')) {
     // status-only ("Conv normal") — seluruh converter NORMAL oleh parser = bukti laporan
@@ -1711,26 +1909,35 @@ function buildExecutiveFocus(state: CanonicalReportState): ExecutiveFocus {
     keyObs.push(`Kanal optik terlapor: ${opticalFilled.length} (${opticalFilled.map(c => c.label).slice(0, 4).join(', ')}${opticalFilled.length > 4 ? ', …' : ''})`);
     for (const c of opticalFilled) bump(c.status);
     if (opticalFilled.some(c => c.status === 'WATCH' || c.status === 'ABNORMAL' || c.status === 'ALERT')) {
-      exceptions.push(`Kanal optik di luar threshold (${opticalFilled.filter(c => c.status !== 'NORMAL').map(c => c.label).join(', ')})`);
+      addException('WARNING', `Kanal optik di luar threshold (${opticalFilled.filter(c => c.status !== 'NORMAL').length})`);
     }
   }
 
-  // Pihak ke-3
-  if (state.thirdPartyActivity?.status === 'DETECTED') {
-    exceptions.push(`Aktivitas pihak ke-3 terdeteksi: "${state.thirdPartyActivity.rawSegment ?? ''}"`);
-    bump('ABNORMAL');
+  // Deteksi status non-normal per bagian: PFE BIFROST & BMH/OSP.
+  // Hanya judul singkat — detail teknis tetap di kartu masing-masing.
+  const isBadStatus = (s: MeasurementStatus) =>
+    s === 'WATCH' || s === 'MONITORING' || s === 'ABNORMAL' || s === 'ALERT';
+  const bifrostBad = [
+    state.pfe.bifrost.outputVoltage.status,
+    state.pfe.bifrost.outputCurrent.status,
+    state.pfe.bifrost.puCurrent.status,
+    state.pfe.bifrost.batteryVoltage.status
+  ].find(isBadStatus);
+  if (bifrostBad && !hasExceptionLike(/bifrost/i)) {
+    addException('WARNING', 'PFE BIFROST tidak normal');
+    bump(bifrostBad);
   }
-
-  // Subsea fault
-  if (state.subseaFault?.isDetected) {
-    exceptions.push(state.subseaFault.description || 'Gangguan kabel laut terdeteksi');
-    bump('ALERT');
+  for (const bmh of state.bmhSecurity) {
+    if (!isBadStatus(bmh.status)) continue;
+    if (!exceptionItems.some(x => x.text.includes(bmh.itemName))) {
+      addException('FINDING', `BMH/OSP — ${bmh.itemName}`);
+    }
+    bump(bmh.status);
   }
 
   // IMPROVEMENT 2 (Req #14): Exception/Temuan dari observasi semantic bertipe
   // INCIDENT / HAZARD / FINDING / CONDITION — bukan semua observation.
   // Tanpa severity karangan: teks temuan = label kanonikal + context + kutipan.
-  const exceptionItems: NonNullable<ExecutiveFocus['exceptionItems']> = [];
   for (const o of state.semanticObservations ?? []) {
     const t = o.observationType;
     if (t !== 'INCIDENT' && t !== 'HAZARD' && t !== 'FINDING' && t !== 'CONDITION') continue;
@@ -1753,11 +1960,30 @@ function buildExecutiveFocus(state: CanonicalReportState): ExecutiveFocus {
 
     // Hindari duplikat identik (segmen sama diekstrak dua kali)
     if (!exceptionItems.some(x => x.text === text)) {
-      exceptionItems.push({ type: t, text, confidence: o.confidence });
-      exceptions.push(text);
+      addException(t, text, o.confidence);
       if (t === 'INCIDENT' || t === 'HAZARD') bump('ALERT');
       else bump('MONITORING');
     }
+  }
+
+  // Deteksi non-semantic: aktivitas pihak ke-3 & gangguan kabel laut.
+  // Judul tetap singkat; detail teknis tidak diduplikasi ke panel temuan.
+  if (state.thirdPartyActivity?.status === 'DETECTED') {
+    if (!hasExceptionLike(/pihak ke-?3|pihak ketiga|third.?party/i)) {
+      addException('FINDING', 'Aktivitas pihak ke-3');
+    }
+    bump('ABNORMAL');
+  }
+
+  if (state.subseaFault?.isDetected) {
+    if (!hasExceptionLike(/putus|break|fault|kabel laut/i)) {
+      addException('INCIDENT', 'Kabel laut putus');
+    }
+    // Detail teknis tetap disimpan di daftar audit (bukan di panel temuan,
+    // yang hanya menampilkan judul singkat).
+    const subseaDetail = state.subseaFault.description;
+    if (subseaDetail && !exceptions.includes(subseaDetail)) exceptions.push(subseaDetail);
+    bump('ALERT');
   }
 
   const hasAnyData = verifiedCount > 0 || exceptions.length > 0;

@@ -44,7 +44,8 @@ import {
   Target,
   Shield,
   Layers,
-  Info
+  Info,
+  ChevronDown
 } from 'lucide-react';
 
 interface VisualDashboardProps {
@@ -86,7 +87,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
     nextFocus,
     visibility,
     subseaFault,
-    executiveFocus
+    executiveFocus,
+    dynamicSections
   } = state;
 
   // Visibility flags (Default to true if visibility is not populated)
@@ -98,6 +100,12 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
   const showSecurity = !isParsed || (visibility?.showSecurity ?? true);
   const showDuty = !isParsed || (visibility?.showOnDuty ?? true);
   const showSubseaMap = isParsed && (visibility?.showSubseaFaultRoute && subseaFault?.isDetected);
+
+  // Detail threshold optik disembunyikan default agar tidak memakan space
+  // pada dashboard hasil generate; operator bisa membukanya lewat tombol.
+  const [showThresholdDetail, setShowThresholdDetail] = React.useState(false);
+
+  // Urutan tampil temuan: insiden dulu, kondisi informasi terakhir.
 
   // Status Badge Helper — V27 (Req #12): SELALU editable tanpa pindah mode;
   // koreksi masuk presentation state (onUpdateField), bukan semantic facts.
@@ -134,20 +142,20 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
     };
 
     let badgeElement = (
-      <div className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
+      <div role="img" aria-label={`Status ${status}`} className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">
         <CheckCircle2 className="w-3.5 h-3.5" />
       </div>
     );
 
     if (status === 'MONITORING' || status === 'WATCH') {
       badgeElement = (
-        <div className="w-5 h-5 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow-xs font-bold text-xs">
+        <div role="img" aria-label={`Status ${status}`} className="w-5 h-5 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow-xs font-bold text-xs">
           !
         </div>
       );
     } else if (status === 'ABNORMAL' || status === 'ALERT') {
       badgeElement = (
-        <div className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-xs">
+        <div role="img" aria-label={`Status ${status}`} className="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-xs">
           <XCircle className="w-3.5 h-3.5" />
         </div>
       );
@@ -261,6 +269,15 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
     const ev = spanLossEval(loss);
     return ev ? `Span loss ${loss!.toFixed(2)} dB — ${ev.status}. ${ev.note}` : 'Span loss tidak dihitung: TX/RX belum lengkap';
   };
+  // Status indikator DWDM mengikuti hasil evaluasi Span Loss (single source of truth).
+  const spanLossStatus = (loss: number | null): MeasurementStatus => {
+    if (loss === null) return 'NO_DATA';
+    const ev = spanLossEval(loss);
+    if (!ev) return 'NO_DATA';
+    if (ev.status === 'ALERT') return 'ALERT';
+    if (ev.status === 'WATCH') return 'WATCH';
+    return 'NORMAL';
+  };
   const axisMin = rxRule.visualMin ?? -45;
   const axisMax = Math.max(rxRule.visualMax ?? 10, txRule.visualMax ?? 25);
   const dbmToPct = (v: number) => Math.max(0, Math.min(100, ((v - axisMin) / (axisMax - axisMin)) * 100));
@@ -294,7 +311,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
     path,
     className = '',
     placeholder = '—',
-    numeric = false
+    numeric = false,
+    displayValue
   }: {
     value: string | number | null;
     path: string;
@@ -302,9 +320,12 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
     placeholder?: string;
     /** true = simpan sebagai number|null, bukan string (cegah "+0.13" palsu). */
     numeric?: boolean;
+    /** Teks ringkas untuk tampilan; nilai asli tetap disimpan saat diedit. */
+    displayValue?: string;
   }) => {
+    const shown = displayValue ?? (value !== null && value !== '' ? value : placeholder);
     if (!isEditMode) {
-      return <span className={className}>{value !== null && value !== '' ? value : placeholder}</span>;
+      return <span className={className}>{shown}</span>;
     }
 
     return (
@@ -326,7 +347,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               }
               return;
             }
-            if (raw !== String(value ?? '')) {
+            if (raw !== shown) {
               onUpdateField(path, raw);
             }
           }}
@@ -339,7 +360,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
           className={`${className} edit-affordance outline-none border-b-2 border-dashed border-sky-400 bg-sky-50/40 hover:bg-sky-100/60 px-0.5 rounded-xs transition cursor-text`}
           title="Klik untuk mengedit langsung (Tekan Enter atau klik di luar untuk simpan)"
         >
-          {value !== null && value !== '' ? value : placeholder}
+          {shown}
         </span>
       </span>
     );
@@ -476,7 +497,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
           <div className="text-2xl font-serif italic font-bold text-[#0f4c81] tracking-wide leading-none">
             Manado
           </div>
-          <div className="text-[9px] font-extrabold tracking-widest text-slate-500 uppercase">
+          <div className="text-[10px] font-extrabold tracking-widest text-slate-500 uppercase">
             North Sulawesi
           </div>
         </div>
@@ -508,30 +529,30 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
           
           {/* 1. SEA-US */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">SEA-US</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">SEA-US</span>
             {renderStatusBadge(executiveSummary.seaUsStatus, 'executiveSummary.seaUsStatus')}
             {renderStatusLabel(executiveSummary.seaUsStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               <EditableSpan value={executiveSummary.seaUsNote} path="executiveSummary.seaUsNote" />
             </span>
           </div>
 
           {/* 2. IGG */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">IGG</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">IGG</span>
             {renderStatusBadge(executiveSummary.iggStatus, 'executiveSummary.iggStatus')}
             {renderStatusLabel(executiveSummary.iggStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               <EditableSpan value={executiveSummary.iggNote} path="executiveSummary.iggNote" />
             </span>
           </div>
 
           {/* 3. DWDM 6500 */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">DWDM 6500 PNK - MDO</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">DWDM 6500 PNK - MDO</span>
             {renderStatusBadge(executiveSummary.dwdmStatus, 'executiveSummary.dwdmStatus')}
             {renderStatusLabel(executiveSummary.dwdmStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               {/* V2.1: tanpa fallback klaim — catatan hanya dari data input (Master #16). */}
               <EditableSpan value={executiveSummary.dwdmNote} path="executiveSummary.dwdmNote" />
             </span>
@@ -539,46 +560,47 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
 
           {/* 4. PFE SEA-US */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">PFE SEA-US</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">PFE SEA-US</span>
             {renderStatusBadge(executiveSummary.pfeSeaUsStatus, 'executiveSummary.pfeSeaUsStatus')}
             {renderStatusLabel(executiveSummary.pfeSeaUsStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               <EditableSpan value={executiveSummary.pfeSeaUsNote} path="executiveSummary.pfeSeaUsNote" />
             </span>
           </div>
 
           {/* 5. PFE BIFROST */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">PFE BIFROST</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">PFE BIFROST</span>
             {renderStatusBadge(executiveSummary.pfeBifrostStatus, 'executiveSummary.pfeBifrostStatus')}
             {renderStatusLabel(executiveSummary.pfeBifrostStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               <EditableSpan value={executiveSummary.pfeBifrostNote || 'Catuan tegangan & arus stabil'} path="executiveSummary.pfeBifrostNote" />
             </span>
           </div>
 
           {/* 6. SITE & POWER */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">SITE & POWER</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">SITE & POWER</span>
             {renderStatusBadge(executiveSummary.sitePowerStatus, 'executiveSummary.sitePowerStatus')}
             {renderStatusLabel(executiveSummary.sitePowerStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               <EditableSpan value={executiveSummary.sitePowerNote} path="executiveSummary.sitePowerNote" />
             </span>
           </div>
 
           {/* 7. OSP & BMH */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1">OSP & BMH</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">OSP & BMH</span>
             {renderStatusBadge(executiveSummary.ospBmhStatus, 'executiveSummary.ospBmhStatus')}
             {renderStatusLabel(executiveSummary.ospBmhStatus)}
-            <span className="text-[9px] text-slate-500 mt-1 leading-tight line-clamp-3">
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               <EditableSpan value={executiveSummary.ospBmhNote} path="executiveSummary.ospBmhNote" />
             </span>
           </div>
 
         </div>
       </div>
+
 
       {/* ============================================================== */}
       {/* SUBSEA FAULT LINEAR ROUTE MAP (Jika ada insiden kabel laut) */}
@@ -624,10 +646,21 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <div className="text-slate-500 text-[11px] font-mono">
                 Satuan : <strong>dBm</strong> (skala linear)
               </div>
+              <button
+                type="button"
+                onClick={() => setShowThresholdDetail(v => !v)}
+                aria-expanded={showThresholdDetail}
+                title={showThresholdDetail ? 'Sembunyikan detail threshold' : 'Tampilkan detail threshold operasional'}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-100 transition-colors"
+              >
+                <Info className="w-3 h-3" />
+                <span>Threshold</span>
+                <ChevronDown className={`w-3 h-3 transition-transform ${showThresholdDetail ? 'rotate-180' : ''}`} />
+              </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-center">
+          <div className={`grid grid-cols-1 gap-4 items-center ${showThresholdDetail ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             
             {/* 3 Kolom Baris Batang */}
             <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -651,7 +684,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                       const st = opticalStatusOf('RX_POWER', ch.rxPower);
                       return (
                         <div key={ch.id} className="flex flex-col items-center justify-end h-full flex-1 min-w-0">
-                          <span className={`text-[9px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
+                          <span className={`text-[10px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
                             {ch.rxPower !== null ? `${ch.rxPower > 0 ? '+' : ''}${ch.rxPower}` : '—'}
                           </span>
                           <div
@@ -659,16 +692,20 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                             style={{ height: ch.rxPower !== null ? `${Math.max(3, dbmToPct(ch.rxPower))}%` : '3%' }}
                             title={ch.rxPower !== null ? `RX ${ch.rxPower} dBm — ${st === 'OK' ? 'NORMAL' : st === 'WATCH' ? 'WATCH' : 'ALERT'}` : 'NO DATA (tidak dilaporkan)'}
                           />
-                          <span className="text-[8px] font-bold text-slate-600 mt-1 text-center leading-none truncate w-full">
-                            {ch.name.replace('Line', 'L')}
-                          </span>
                         </div>
                       );
                     })}
                   </div>
                 </div>
-                <div className="flex justify-between text-[8px] font-mono text-slate-400 mt-0.5 pl-1">
+                <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5 pl-1">
                   <span>{axisMin}</span><span>dBm</span><span>{axisMax}</span>
+                </div>
+                <div className="flex items-start justify-around gap-1 px-1 mt-1 min-h-[26px]">
+                  {optical.seaUsChannels.map(ch => (
+                    <span key={ch.id} className="flex-1 min-w-0 text-[10px] font-bold text-slate-600 text-center leading-tight break-words" title={ch.name}>
+                      {ch.name.replace(/\s*Line\s*/i, '-')}
+                    </span>
+                  ))}
                 </div>
               </div>
 
@@ -691,7 +728,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                       const st = opticalStatusOf('RX_POWER', ch.rxPower);
                       return (
                         <div key={ch.id} className="flex flex-col items-center justify-end h-full flex-1 min-w-0">
-                          <span className={`text-[9px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
+                          <span className={`text-[10px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
                             {ch.rxPower !== null ? `${ch.rxPower > 0 ? '+' : ''}${ch.rxPower}` : '—'}
                           </span>
                           <div
@@ -699,16 +736,21 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                             style={{ height: ch.rxPower !== null ? `${Math.max(3, dbmToPct(ch.rxPower))}%` : '3%' }}
                             title={ch.rxPower !== null ? `RX ${ch.rxPower} dBm — ${st === 'OK' ? 'NORMAL' : st === 'WATCH' ? 'WATCH' : 'ALERT'}` : 'NO DATA'}
                           />
-                          <span className="text-[8px] font-bold text-slate-600 mt-1 text-center leading-none truncate w-full">
-                            {ch.name}
-                          </span>
                         </div>
                       );
                     })}
                   </div>
                 </div>
-                <div className="flex justify-between text-[8px] font-mono text-slate-400 mt-0.5 pl-1">
+                <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5 pl-1">
                   <span>{axisMin}</span><span>dBm</span><span>{axisMax}</span>
+                </div>
+                <div className="flex items-start justify-around gap-1 px-1 mt-1 min-h-[26px]">
+                  {optical.iggChannels.map(ch => (
+                    <span key={ch.id} className="flex-1 min-w-0 text-[10px] font-bold text-slate-600 text-center leading-tight" title={ch.name}>
+                      <span className="block">{ch.name.replace(/\s*L\d$/i, '').replace(/^FP(\d)000$/i, 'FP$1k')}</span>
+                      <span className="block text-slate-500">{ch.name.match(/L\d$/i)?.[0] ?? ''}</span>
+                    </span>
+                  ))}
                 </div>
               </div>
 
@@ -731,7 +773,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                       const st = opticalStatusOf('RX_POWER', ch.rxPower);
                       return (
                         <div key={ch.id} className="flex flex-col items-center justify-end h-full flex-1 min-w-0">
-                          <span className={`text-[9px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
+                          <span className={`text-[10px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
                             {ch.rxPower !== null ? `${ch.rxPower > 0 ? '+' : ''}${ch.rxPower}` : '—'}
                           </span>
                           <div
@@ -739,22 +781,32 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                             style={{ height: ch.rxPower !== null ? `${Math.max(3, dbmToPct(ch.rxPower))}%` : '3%' }}
                             title={ch.rxPower !== null ? `RX ${ch.rxPower} dBm — ${st === 'OK' ? 'NORMAL' : st === 'WATCH' ? 'WATCH' : 'ALERT'}` : 'NO DATA'}
                           />
-                          <span className="text-[8px] font-bold text-slate-600 mt-1 text-center leading-none truncate w-full">
-                            {ch.direction}
-                          </span>
+                          
                         </div>
                       );
                     })}
                   </div>
                 </div>
-                <div className="flex justify-between text-[8px] font-mono text-slate-400 mt-0.5 pl-1">
+                <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5 pl-1">
                   <span>{axisMin}</span><span>dBm</span><span>{axisMax}</span>
+                </div>
+                <div className="flex items-start justify-around gap-1 px-1 mt-1 min-h-[26px]">
+                  {optical.dwdmChannels.map(ch => {
+                    const [from, to] = ch.direction.split('->').map(s => s.trim());
+                    return (
+                      <span key={ch.id} className="flex-1 min-w-0 text-[10px] font-bold text-slate-600 text-center leading-tight" title={ch.direction}>
+                        <span className="block">{from}→</span>
+                        <span className="block text-slate-500">{to}</span>
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
 
             </div>
 
             {/* Threshold Box (live dari threshold engine, ikut user override) */}
+            {showThresholdDetail && (
             <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-3">
               <div>
                 <span className="text-[10px] font-extrabold text-slate-500 uppercase block mb-1">
@@ -775,27 +827,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                   </div>
                 </div>
               </div>
-
-              <div className="pt-2 border-t border-slate-200">
-                <span className="text-[10px] font-extrabold text-slate-500 uppercase block mb-1">
-                  KETERANGAN WARNA
-                </span>
-                <div className="space-y-1 text-[11px] text-slate-700">
-                  <div className="flex items-center space-x-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                    <span>Normal (dalam batas)</span>
-                  </div>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" />
-                    <span>Perhatian (mendekati batas)</span>
-                  </div>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-                    <span>Abnormal (di luar batas)</span>
-                  </div>
-                </div>
-              </div>
             </div>
+            )}
 
           </div>
         </div>
@@ -805,7 +838,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
       {/* 4. THREE TABLES: SEA-US, IGG, DWDM 6500 */}
       {/* ============================================================== */}
       {showOptTables && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 items-start">
           
           {/* Table 1: SEA-US OPTICAL POWER */}
           <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
@@ -816,8 +849,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">Link</th>
-                  <th className="py-1.5 px-2 text-center">TX (dBm)</th>
-                  <th className="py-1.5 px-2 text-center">RX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">TX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">RX (dBm)</th>
                   <th className="py-1.5 px-2 text-center">Status</th>
                 </tr>
               </thead>
@@ -825,14 +858,14 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                 {optical.seaUsChannels.map((ch, idx) => (
                   <tr key={ch.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-1.5 px-2 font-bold text-slate-800">{ch.name}</td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan
                         value={ch.txPower}
                         path={`optical.seaUsChannels.${idx}.txPower`}
                         numeric
                       />
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan
                         value={ch.rxPower}
                         path={`optical.seaUsChannels.${idx}.rxPower`}
@@ -855,8 +888,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">Link</th>
-                  <th className="py-1.5 px-2 text-center">TX (dBm)</th>
-                  <th className="py-1.5 px-2 text-center">RX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">TX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">RX (dBm)</th>
                   <th className="py-1.5 px-2 text-center">Status</th>
                 </tr>
               </thead>
@@ -864,14 +897,14 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                 {optical.iggChannels.map((ch, idx) => (
                   <tr key={ch.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-1.5 px-2 font-bold text-slate-800">{ch.name}</td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan
                         value={ch.txPower}
                         path={`optical.iggChannels.${idx}.txPower`}
                         numeric
                       />
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan
                         value={ch.rxPower}
                         path={`optical.iggChannels.${idx}.rxPower`}
@@ -894,10 +927,10 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">Arah</th>
-                  <th className="py-1.5 px-2 text-center">RX (dBm)</th>
-                  <th className="py-1.5 px-2 text-center">TX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">RX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">TX (dBm)</th>
                   <th
-                    className="py-1.5 px-2 text-center"
+                    className="py-1.5 px-2 text-right"
                     title={`Span loss = TX − RX (dB). Normal ≤ ${spanLossRule.warning.max ?? '−'} dB, critical > ${spanLossRule.critical.max ?? '−'} dB. Rujukan: ${spanLossRule.referenceName}`}
                   >
                     Span Loss (dB)
@@ -912,21 +945,21 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                 {optical.dwdmChannels.slice(0, 2).map((ch, idx) => (
                   <tr key={ch.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-1.5 px-2 font-bold text-slate-800">{ch.direction}</td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan 
                         value={ch.rxPower}
                         path={`optical.dwdmChannels.${idx}.rxPower`}
                         numeric
                       />
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan 
                         value={ch.txPower}
                         path={`optical.dwdmChannels.${idx}.txPower`}
                         numeric
                       />
                     </td>
-                    <td className={`py-1.5 px-2 text-center font-mono font-bold ${spanLossClass(computeSpanLossDb(ch.txPower, ch.rxPower))}`}>
+                    <td className={`py-1.5 px-2 text-right font-mono font-bold tabular-nums ${spanLossClass(computeSpanLossDb(ch.txPower, ch.rxPower))}`}>
                       {(() => {
                         const loss = computeSpanLossDb(ch.txPower, ch.rxPower);
                         return <span title={spanLossTitle(loss)}>{loss !== null ? loss.toFixed(2) : '—'}</span>;
@@ -942,21 +975,21 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                 {optical.dwdmChannels.slice(2, 4).map((ch, idx) => (
                   <tr key={ch.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-1.5 px-2 font-bold text-slate-800">{ch.direction}</td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan 
                         value={ch.rxPower}
                         path={`optical.dwdmChannels.${idx + 2}.rxPower`}
                         numeric
                       />
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan 
                         value={ch.txPower}
                         path={`optical.dwdmChannels.${idx + 2}.txPower`}
                         numeric
                       />
                     </td>
-                    <td className={`py-1.5 px-2 text-center font-mono font-bold ${spanLossClass(computeSpanLossDb(ch.txPower, ch.rxPower))}`}>
+                    <td className={`py-1.5 px-2 text-right font-mono font-bold tabular-nums ${spanLossClass(computeSpanLossDb(ch.txPower, ch.rxPower))}`}>
                       {(() => {
                         const loss = computeSpanLossDb(ch.txPower, ch.rxPower);
                         return <span title={spanLossTitle(loss)}>{loss !== null ? loss.toFixed(2) : '—'}</span>;
@@ -973,10 +1006,11 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
       )}
 
       {/* ============================================================== */}
-      {/* 5. MIDDLE ROW: PFE SEA-US, PFE BIFROST, SITE CONDITION */}
+      {/* 5a. PFE PAIR: SEA-US & BIFROST berdampingan (2 kolom) agar tidak
+          menyisakan kolom kosong di samping kartu yang lebih pendek. */}
       {/* ============================================================== */}
-      {(showPfe || showSite) && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4">
+      {showPfe && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3 items-start">
           
           {/* Block 1: PFE SEA-US */}
           <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
@@ -987,18 +1021,18 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">System</th>
-                  <th className="py-1.5 px-2 text-center">Current (mA)</th>
-                  <th className="py-1.5 px-2 text-center">Voltage (V)</th>
+                  <th className="py-1.5 px-2 text-right">Current (mA)</th>
+                  <th className="py-1.5 px-2 text-right">Voltage (V)</th>
                   <th className="py-1.5 px-2 text-center">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
-                <tr className="bg-amber-50/50 font-bold">
+                <tr className="bg-white font-bold">
                   <td className="py-1.5 px-2">Total</td>
-                  <td className="py-1.5 px-2 text-center font-mono text-amber-700">
+                  <td className="py-1.5 px-2 text-right font-mono text-black tabular-nums">
                     <EditableSpan value={pfe.seaUsTotal.currentMa} path="pfe.seaUsTotal.currentMa" numeric />
                   </td>
-                  <td className="py-1.5 px-2 text-center font-mono text-amber-700">
+                  <td className="py-1.5 px-2 text-right font-mono text-black tabular-nums">
                     <EditableSpan value={pfe.seaUsTotal.voltageV} path="pfe.seaUsTotal.voltageV" numeric />
                   </td>
                   <td className="py-1.5 px-2 text-center">{renderStatusBadge(pfe.seaUsTotal.status, 'pfe.seaUsTotal.status')}</td>
@@ -1010,8 +1044,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">Converter</th>
-                  <th className="py-1.5 px-2 text-center">Current (mA)</th>
-                  <th className="py-1.5 px-2 text-center">Voltage (V)</th>
+                  <th className="py-1.5 px-2 text-right">Current (mA)</th>
+                  <th className="py-1.5 px-2 text-right">Voltage (V)</th>
                   <th className="py-1.5 px-2 text-center">Status</th>
                 </tr>
               </thead>
@@ -1019,10 +1053,10 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                 {pfe.seaUsConverters.map((c, idx) => (
                   <tr key={c.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-1.5 px-2 font-bold text-slate-800">{c.name}</td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan value={c.currentMa} path={`pfe.seaUsConverters.${idx}.currentMa`} numeric />
                     </td>
-                    <td className="py-1.5 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan value={c.voltageV} path={`pfe.seaUsConverters.${idx}.voltageV`} numeric />
                     </td>
                     <td className="py-1.5 px-2 text-center">{renderStatusBadge(c.status, `pfe.seaUsConverters.${idx}.status`)}</td>
@@ -1041,48 +1075,48 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">Parameter</th>
-                  <th className="py-1.5 px-2 text-center">PU1</th>
-                  <th className="py-1.5 px-2 text-center">PU2</th>
+                  <th className="py-1.5 px-2 text-right">PU1</th>
+                  <th className="py-1.5 px-2 text-right">PU2</th>
                   <th className="py-1.5 px-2 text-center">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 <tr>
                   <td className="py-2 px-2 font-bold text-slate-800">Output Voltage (V)</td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.outputVoltage.pu1} path="pfe.bifrost.outputVoltage.pu1" numeric />
                   </td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.outputVoltage.pu2} path="pfe.bifrost.outputVoltage.pu2" numeric />
                   </td>
                   <td className="py-2 px-2 text-center">{renderStatusBadge(pfe.bifrost.outputVoltage.status, 'pfe.bifrost.outputVoltage.status')}</td>
                 </tr>
                 <tr className="bg-slate-50/50">
                   <td className="py-2 px-2 font-bold text-slate-800">Output Current (mA)</td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.outputCurrent.pu1} path="pfe.bifrost.outputCurrent.pu1" numeric />
                   </td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.outputCurrent.pu2} path="pfe.bifrost.outputCurrent.pu2" numeric />
                   </td>
                   <td className="py-2 px-2 text-center">{renderStatusBadge(pfe.bifrost.outputCurrent.status, 'pfe.bifrost.outputCurrent.status')}</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-2 font-bold text-slate-800">PU Current (mA)</td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.puCurrent.pu1} path="pfe.bifrost.puCurrent.pu1" numeric />
                   </td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.puCurrent.pu2} path="pfe.bifrost.puCurrent.pu2" numeric />
                   </td>
                   <td className="py-2 px-2 text-center">{renderStatusBadge(pfe.bifrost.puCurrent.status, 'pfe.bifrost.puCurrent.status')}</td>
                 </tr>
                 <tr className="bg-slate-50/50">
                   <td className="py-2 px-2 font-bold text-slate-800">Battery Voltage (V)</td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.batteryVoltage.pu1} path="pfe.bifrost.batteryVoltage.pu1" numeric />
                   </td>
-                  <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                  <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                     <EditableSpan value={pfe.bifrost.batteryVoltage.pu2} path="pfe.bifrost.batteryVoltage.pu2" numeric />
                   </td>
                   <td className="py-2 px-2 text-center">{renderStatusBadge(pfe.bifrost.batteryVoltage.status, 'pfe.bifrost.batteryVoltage.status')}</td>
@@ -1091,70 +1125,131 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             </table>
           </div>
 
-          {/* Block 3: SITE CONDITION (Thermal Range Band & Rooms) */}
-          <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
-            <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center justify-between`}>
-              <span>SITE CONDITION</span>
-              <span className="text-[10px] font-normal opacity-90">ASHRAE Recommended: 18–27°C</span>
-            </div>
-            <table className="w-full text-xs text-left">
-              <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
-                <tr>
-                  <th className="py-1.5 px-2">Lokasi / Ruangan</th>
-                  <th className="py-1.5 px-2 text-center">Unit (Working | Standby)</th>
-                  <th className="py-1.5 px-2 text-center">Suhu (°C)</th>
-                  <th className="py-1.5 px-2 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {/* Grouping DINAMIS per site group — baris ruangan tambahan dari
-                    input operator (mis. "R. MMR") selalu ikut ter-render.
-                    V2.1 PROJECTION MURNI (Master #9): HANYA baris ber-evidence
-                    (ada nilai/status dilaporkan) yang dirender — baris template
-                    kosong (NO_DATA) tidak muncul sebagai kartu kosong. */}
-                {['CLS KAUDITAN', 'DC MDO CENTRUM', 'CLS MANADO - MINAHASA', 'SITE TIDAK DISEBUT'].map(group => {
-                  // Path edit HARUS memakai indeks array (bukan r.id):
-                  // handleUpdateField & applyManualEdits menelusuri array per indeks.
-                  const rows = siteCondition
-                    .map((r, idx) => ({ r, idx }))
-                    .filter(({ r }) =>
-                      r.locationGroup === group &&
-                      (r.temperatureC !== null || r.status === 'NOT_REPORTED' || (r.humidityPct ?? null) !== null)
-                    );
-                  if (rows.length === 0) return null;
-                  return (
-                    <React.Fragment key={group}>
-                      <tr className="bg-slate-100 text-[10px] font-extrabold text-[#0f4c81]">
-                        <td colSpan={4} className="py-1 px-2">{group}</td>
-                      </tr>
-                      {rows.map(({ r, idx }) => (
-                        <tr key={r.id}>
-                          <td className="py-1 px-2 font-semibold text-slate-800">{r.roomName}</td>
-                          {/* Unit AC/PAC editable saat edit mode (Requirement #10):
-                              "PAC 1 | PAC 2", Working/Standby, dll. -> State -> Dashboard */}
-                          <td className="py-1 px-2 text-center text-slate-600 font-mono text-[11px]">
-                            <EditableSpan value={r.unitAc} path={`siteCondition.${idx}.unitAc`} placeholder="—" />
-                          </td>
-                          <td className="py-1 px-2 text-center font-mono font-bold text-slate-900">
-                            <EditableSpan value={r.temperatureC} path={`siteCondition.${idx}.temperatureC`} numeric />
-                          </td>
-                          <td className="py-1 px-2 text-center">{renderStatusBadge(r.status, `siteCondition.${idx}.status`)}</td>
-                        </tr>
-                      ))}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
         </div>
       )}
 
       {/* ============================================================== */}
-      {/* 6. BOTTOM ROW: BBM GENSET, BMH & OSP SECURITY, ON DUTY, KESIMPULAN */}
+      {/* 5b. SITE CONDITION — band lebar penuh: kolom Lokasi & Unit cukup
+          lebar sehingga tiap ruangan satu baris (tidak memanjang vertikal)
+          dan tidak menyisakan area kosong di samping kartu PFE. */}
       {/* ============================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      {showSite && (
+        <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white mb-4">
+          <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center justify-between`}>
+            <span className="whitespace-nowrap">SITE CONDITION</span>
+            <span
+              title="ASHRAE TC 9.9 Recommended: 18–27°C"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
+              ASHRAE 18–27°C
+            </span>
+          </div>
+          {/* Di layar sempit tabel digulir horizontal agar kolom Status tidak
+              terpotong (desktop & export tetap penuh tanpa scroll). */}
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[700px] text-xs text-left">
+            <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
+              <tr>
+                <th className="py-1.5 px-2 whitespace-nowrap">Site</th>
+                <th className="py-1.5 px-2 whitespace-nowrap">Lokasi / Ruangan</th>
+                <th className="py-1.5 px-2">Unit AC (Working | Standby)</th>
+                <th className="py-1.5 px-2 text-right w-[8%]">Suhu (°C)</th>
+                <th className="py-1.5 px-2 text-center w-[8%]">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 bg-white">
+              {/* Grouping DINAMIS per site group — baris ruangan tambahan dari
+                  input operator (mis. "R. MMR") selalu ikut ter-render.
+                  V2.1 PROJECTION MURNI (Master #9): HANYA baris ber-evidence
+                  (ada nilai/status dilaporkan) yang dirender — baris template
+                  kosong (NO_DATA) tidak muncul sebagai kartu kosong. */}
+              {['CLS KAUDITAN', 'DC MDO CENTRUM', 'CLS MANADO - MINAHASA', 'SITE TIDAK DISEBUT'].map(group => {
+                // Path edit HARUS memakai indeks array (bukan r.id):
+                // handleUpdateField & applyManualEdits menelusuri array per indeks.
+                const rows = siteCondition
+                  .map((r, idx) => ({ r, idx }))
+                  .filter(({ r }) =>
+                    r.locationGroup === group &&
+                    (r.temperatureC !== null || r.status === 'NOT_REPORTED')
+                  );
+                if (rows.length === 0) return null;
+                return (
+                  <React.Fragment key={group}>
+                    {rows.map(({ r, idx }, rowIdx) => (
+                      <tr key={r.id}>
+                        {/* Label site di-gabung (rowSpan) — tidak lagi makan
+                            baris penuh selebar tabel. */}
+                        {rowIdx === 0 && (
+                          <td
+                            rowSpan={rows.length}
+                            className="py-1 px-2 align-middle text-[10px] leading-tight font-extrabold uppercase tracking-wide whitespace-nowrap text-[#0f4c81] bg-slate-50 border-r border-slate-100"
+                          >
+                            {group}
+                          </td>
+                        )}
+                        <td className="py-1 px-2 font-semibold text-slate-800 whitespace-nowrap">{r.roomName}</td>
+                        {/* Unit AC/PAC editable saat edit mode (Requirement #10):
+                            "PAC 1 | PAC 2", Working/Standby, dll. -> State -> Dashboard */}
+                        <td className="py-1 px-2 text-slate-600 font-mono text-[11px] leading-snug">
+                          <EditableSpan value={r.unitAc} path={`siteCondition.${idx}.unitAc`} placeholder="—" />
+                        </td>
+                        <td className="py-1 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
+                          <EditableSpan value={r.temperatureC} path={`siteCondition.${idx}.temperatureC`} numeric />
+                        </td>
+                        <td className="py-1 px-2 text-center">{renderStatusBadge(r.status, `siteCondition.${idx}.status`)}</td>
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 6. BMH & OSP SECURITY — panel lebar penuh: narasi panjang tetap
+          terbaca tanpa memanjangkan kolom sempit 1/4. */}
+      {/* ============================================================== */}
+      {showSecurity && (
+        <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white mb-3">
+          <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center space-x-1.5`}>
+            <Shield className="w-3.5 h-3.5" />
+            <span>BMH & OSP SECURITY</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {/* V2.1 PROJECTION MURNI (Master #9): hanya item yang dilaporkan. */}
+            {bmhSecurity.map((item, idx) =>
+              item.status === 'NO_DATA' ? null : (
+              <div key={item.id} className="px-3 py-2 border-b border-slate-100 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-slate-800 text-[11px] leading-tight">{item.itemName}</span>
+                  <span className="shrink-0">{renderStatusBadge(item.status, `bmhSecurity.${idx}.status`)}</span>
+                </div>
+                <div className="mt-1 text-[10.5px] leading-snug text-slate-600 text-left">
+                  <EditableSpan
+                    value={item.statusText}
+                    path={`bmhSecurity.${idx}.statusText`}
+                    displayValue={(item.statusText || '')
+                      .replace(/^(?:OK|🆗|✅|✔️|☑️)\s*[:\-–—]?\s*/iu, '')
+                      .replace(/^\((.*)\)\.?$/, '$1')
+                      .replace(/^./, m => m.toUpperCase())}
+                    className="font-medium text-slate-600 text-[10.5px] leading-snug"
+                  />
+                </div>
+              </div>
+              )
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 7. BOTTOM ROW: BBM GENSET, ON DUTY, KESIMPULAN */}
+      {/* ============================================================== */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6 items-start">
         
         {/* Block 1: BBM GENSET (Hanya jika dilaporkan) */}
         {showFuel && (
@@ -1167,8 +1262,8 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
                 <tr>
                   <th className="py-1.5 px-2">Lokasi</th>
-                  <th className="py-1.5 px-2 text-center">Daily Tank (L)</th>
-                  <th className="py-1.5 px-2 text-center">Main Tank (L)</th>
+                  <th className="py-1.5 px-2 text-right">Daily Tank (L)</th>
+                  <th className="py-1.5 px-2 text-right">Main Tank (L)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -1178,10 +1273,10 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                   b.dailyTankLiters === null && b.mainTankLiters === null ? null : (
                   <tr key={b.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
                     <td className="py-2 px-2 font-bold text-slate-800 text-[11px]">{b.locationName}</td>
-                    <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan value={b.dailyTankLiters} path={`bbmGenset.${idx}.dailyTankLiters`} />
                     </td>
-                    <td className="py-2 px-2 text-center font-mono font-bold text-slate-900">
+                    <td className="py-2 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
                       <EditableSpan value={b.mainTankLiters ? b.mainTankLiters.toLocaleString() : '—'} path={`bbmGenset.${idx}.mainTankLiters`} />
                     </td>
                   </tr>
@@ -1192,84 +1287,50 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
           </div>
         )}
 
-        {/* Block 2: BMH & OSP SECURITY (Hanya jika dilaporkan) */}
-        {showSecurity && (
-          <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
-            <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center space-x-1.5`}>
-              <Shield className="w-3.5 h-3.5" />
-              <span>BMH & OSP SECURITY</span>
-            </div>
-            <table className="w-full text-xs text-left">
-              <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
-                <tr>
-                  <th className="py-1.5 px-2">Item</th>
-                  <th className="py-1.5 px-2 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white text-[11px]">
-                {/* V2.1 PROJECTION MURNI (Master #9): hanya item yang dilaporkan. */}
-                {bmhSecurity.map((item, idx) =>
-                  item.status === 'NO_DATA' ? null : (
-                  <tr key={item.id}>
-                    <td className="py-1.5 px-2 font-semibold text-slate-800">{item.itemName}</td>
-                    <td className="py-1.5 px-2 text-center">
-                      <div className="flex items-center justify-center space-x-1">
-                        {renderStatusBadge(item.status, `bmhSecurity.${idx}.status`)}
-                        <EditableSpan
-                          value={item.statusText}
-                          path={`bmhSecurity.${idx}.statusText`}
-                          className="font-semibold text-slate-700 ml-1"
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                  )
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* Block 3: ON DUTY TODAY */}
+        {/* Block 2: ON DUTY TODAY */}
         {showDuty && (
           <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
             <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center space-x-1.5`}>
               <Users className="w-3.5 h-3.5" />
               <span>ON DUTY TODAY</span>
             </div>
-            <div className="p-3 bg-white text-xs space-y-2.5">
-              <div>
-                <span className="text-[11px] font-black uppercase text-[#0f4c81] block mb-1">
-                  NIT MANADO
-                </span>
-                <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-slate-800 font-medium">
-                  {onDuty.nitManado.length > 0 ? (
-                    onDuty.nitManado.map((name, idx) => (
-                      <li key={idx}>
-                        <EditableSpan value={name} path={`onDuty.nitManado.${idx}`} />
-                      </li>
-                    ))
-                  ) : (
-                    <span className="text-slate-400 italic">Belum ada data petugas</span>
-                  )}
-                </ol>
-              </div>
+            {/* NIT MANADO & PATROLI berdampingan (bukan bertumpuk) agar kartu
+                tidak memanjang vertikal dan ruang kanan terpakai. */}
+            <div className="p-3 bg-white text-xs">
+              <div className="grid grid-cols-2 gap-x-3">
+                <div className="min-w-0">
+                  <span className="text-[11px] font-black uppercase text-[#0f4c81] block mb-1 pb-0.5 border-b border-slate-100">
+                    NIT MANADO
+                  </span>
+                  <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-slate-800 font-medium">
+                    {onDuty.nitManado.length > 0 ? (
+                      onDuty.nitManado.map((name, idx) => (
+                        <li key={idx}>
+                          <EditableSpan value={name} path={`onDuty.nitManado.${idx}`} />
+                        </li>
+                      ))
+                    ) : (
+                      <span className="text-slate-400 italic">Belum ada data petugas</span>
+                    )}
+                  </ol>
+                </div>
 
-              <div className="pt-2 border-t border-slate-100">
-                <span className="text-[11px] font-black uppercase text-[#0f4c81] block mb-1">
-                  PATROLI
-                </span>
-                <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-slate-800 font-medium">
-                  {onDuty.patroli.length > 0 ? (
-                    onDuty.patroli.map((name, idx) => (
-                      <li key={idx}>
-                        <EditableSpan value={name} path={`onDuty.patroli.${idx}`} />
-                      </li>
-                    ))
-                  ) : (
-                    <span className="text-slate-400 italic">Belum ada data petugas</span>
-                  )}
-                </ol>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-black uppercase text-[#0f4c81] block mb-1 pb-0.5 border-b border-slate-100">
+                    PATROLI
+                  </span>
+                  <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-slate-800 font-medium">
+                    {onDuty.patroli.length > 0 ? (
+                      onDuty.patroli.map((name, idx) => (
+                        <li key={idx}>
+                          <EditableSpan value={name} path={`onDuty.patroli.${idx}`} />
+                        </li>
+                      ))
+                    ) : (
+                      <span className="text-slate-400 italic">Belum ada data petugas</span>
+                    )}
+                  </ol>
+                </div>
               </div>
             </div>
           </div>
@@ -1330,72 +1391,76 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
 
       </div>
 
+
       {/* ============================================================== */}
-      {/* 6b. EXCEPTION / TEMUAN (V27 Req #11) — menggantikan Executive Focus.
-          HANYA menampilkan exception/temuan nyata dari validated semantic
-          state; tanpa "Observasi Kunci", tanpa ringkasan karangan. */}
+      {/* DYNAMIC SECTIONS (DUSE) — generic renderer, data-driven */}
       {/* ============================================================== */}
-      {isParsed && executiveFocus && (
-        <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white mb-6">
-          <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center justify-between`}>
-            <div className="flex items-center space-x-1.5">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>EXCEPTION / TEMUAN</span>
-            </div>
-            {executiveFocus.overallStatus !== 'NORMAL' && executiveFocus.overallStatus !== 'INSUFFICIENT_DATA' && (
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide ${
-                executiveFocus.overallStatus === 'MONITORING' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800'
-              }`}>
-                {executiveFocus.overallStatus}
-              </span>
-            )}
-          </div>
-          <div className="p-3 bg-white text-xs">
-            {/* IMPROVEMENT 2 (Req #14): exception bertipe (INCIDENT/HAZARD/FINDING/
-                CONDITION/WARNING) dari observasi semantic — badge tipe di depan. */}
-            {(executiveFocus.exceptionItems?.length ?? 0) > 0 ? (
-              <ul className="space-y-1.5 text-[11px]">
-                {executiveFocus.exceptionItems!.map((ex, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border shrink-0 mt-0.5 tracking-wide ${
-                      ex.type === 'INCIDENT'
-                        ? 'bg-rose-100 text-rose-900 border-rose-300'
-                        : ex.type === 'HAZARD'
-                        ? 'bg-orange-100 text-orange-900 border-orange-300'
-                        : ex.type === 'FINDING'
-                        ? 'bg-amber-100 text-amber-900 border-amber-300'
-                        : 'bg-yellow-50 text-yellow-900 border-yellow-300'
-                    }`}>
-                      {ex.type}
-                    </span>
-                    <span className="text-slate-800">
-                      {ex.text}
-                      {typeof ex.confidence === 'number' && ex.confidence < 0.85 && (
-                        <span className="text-slate-400 text-[9px] ml-1">(conf {Math.round(ex.confidence * 100)}%)</span>
+      {Array.isArray(dynamicSections) && dynamicSections.length > 0 && (
+        <div className="space-y-3 mb-4">
+          {dynamicSections.map((section: any, sIdx: number) => {
+            const sectionTitle = section?.title || section?.originalTitle || section?.normalizedTitle || `Section ${sIdx + 1}`;
+            const items = Array.isArray(section?.items) ? section.items : [];
+            const subs = Array.isArray(section?.subsections) ? section.subsections : [];
+            const renderItems = (its: any[]) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {its.map((it: any, i: number) => {
+                  const label = it?.label || it?.originalLabel || it?.normalizedLabel || `Item ${i + 1}`;
+                  const value = it?.value ?? it?.extractedValue ?? it?.normalizedValue;
+                  const unit = it?.unit;
+                  const status = it?.reviewStatus || it?.validationStatus;
+                  return (
+                    <div key={it?.id || it?.itemId || i} className="border border-slate-200 rounded-lg px-2.5 py-2 bg-white shadow-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">{label}</span>
+                        {status && status !== 'VALID' && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200">{status}</span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-sm font-mono font-bold text-[#0f4c81] tabular-nums">
+                        {value === null || value === undefined || value === '' ? '—' : `${value}${unit ? ` ${unit}` : ''}`}
+                      </div>
+                      {it?.sourceText && (
+                        <div className="mt-1 text-[9px] text-slate-400 italic truncate" title={it.sourceText}>“{it.sourceText}”</div>
                       )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : executiveFocus.exceptions.length > 0 ? (
-              <ul className="space-y-0.5 text-[11px] text-rose-800">
-                {executiveFocus.exceptions.map((ex, i) => (
-                  <li key={i} className="flex items-start space-x-1.5">
-                    <AlertTriangle className="w-3 h-3 text-rose-500 shrink-0 mt-0.5" />
-                    <span>{ex}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : executiveFocus.hasExceptionAnalysis ? (
-              <span className="text-[11px] text-emerald-700 italic">
-                Tidak ada anomali terdeteksi pada data yang dilaporkan.
-              </span>
-            ) : (
-              <span className="text-[11px] text-slate-400 italic">
-                Belum ada data terverifikasi untuk dianalisis.
-              </span>
-            )}
-          </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+            const renderSection = (sec: any, depth: number): React.ReactNode => {
+              const t = sec?.title || sec?.originalTitle || sec?.normalizedTitle || 'Section';
+              const its = Array.isArray(sec?.items) ? sec.items : [];
+              const children = Array.isArray(sec?.subsections) ? sec.subsections : [];
+              return (
+                <div key={sec?.id || sec?.sectionId || t} className={`border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white ${depth > 0 ? 'ml-3 border-l-4 border-l-sky-200' : ''}`}>
+                  <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center justify-between`}>
+                    <span>{t}</span>
+                    {sec?.location && <span className="text-[10px] font-normal normal-case opacity-80">{sec.location}</span>}
+                  </div>
+                  <div className="p-3 space-y-2">
+                    {sec?.description && <p className="text-[11px] text-slate-600">{sec.description}</p>}
+                    {its.length > 0 && renderItems(its)}
+                    {Array.isArray(sec?.observations) && sec.observations.length > 0 && (
+                      <ul className="list-disc pl-4 text-[11px] text-slate-700 space-y-0.5">
+                        {sec.observations.map((o: string, i: number) => <li key={i}>{o}</li>)}
+                      </ul>
+                    )}
+                    {Array.isArray(sec?.unresolvedFields) && sec.unresolvedFields.length > 0 && (
+                      <div className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
+                        Unresolved: {sec.unresolvedFields.join(', ')}
+                      </div>
+                    )}
+                    {children.length > 0 && (
+                      <div className="space-y-2 mt-2">
+                        {children.map((c: any) => renderSection(c, depth + 1))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            };
+            return renderSection(section, 0);
+          })}
         </div>
       )}
 
@@ -1405,7 +1470,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
       <footer className="border-t border-slate-200 pt-3 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
         <div className="font-bold text-[#0f4c81] tracking-wide flex items-center gap-2">
           <span>Network for a Brighter Indonesia</span>
-          <span className="text-[9px] font-mono font-bold text-slate-400 no-underline">v{APP_VERSION}</span>
+          <span className="text-[10px] font-mono font-bold text-slate-500 no-underline">v{APP_VERSION}</span>
         </div>
         {/* flex-wrap + text-center: banner 4 kata (~400px) melebihi 375px —
             tanpa wrap menyebabkan overflow horizontal di mobile. */}
@@ -1420,7 +1485,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
         </div>
         <div className="text-right shrink-0">
           <span className="italic font-serif text-sm font-bold text-[#0f4c81]">Manado</span>
-          <span className="text-[8px] font-extrabold uppercase text-slate-500 block -mt-1">NORTH SULAWESI</span>
+          <span className="text-[10px] font-extrabold uppercase text-slate-500 block -mt-1">NORTH SULAWESI</span>
         </div>
       </footer>
 

@@ -1,0 +1,800 @@
+[
+  {
+    "run": 1,
+    "label": "full-cls",
+    "kind": "document-understand",
+    "attemptIndex": 1,
+    "status": 200,
+    "elapsedMs": 32853,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "routedModel": "deepseek/deepseek-v4.1-flash-1017",
+    "finishReason": "stop",
+    "usage": {
+      "prompt_tokens": 1110,
+      "completion_tokens": 10490,
+      "total_tokens": 11600,
+      "cost": 0.0011378,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.0011378,
+        "upstream_inference_prompt_cost": 0.0000888,
+        "upstream_inference_completions_cost": 0.001049
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 7951,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    },
+    "contentLength": 9638,
+    "maxTokensSent": 16384,
+    "inputCharsSent": 4033,
+    "reason": null,
+    "error": null,
+    "resultOk": true,
+    "resultKeys": [
+      "ok",
+      "ir",
+      "model",
+      "usage"
+    ]
+  },
+  {
+    "run": 2,
+    "label": "full-cls",
+    "kind": "document-understand",
+    "attemptIndex": 1,
+    "status": 200,
+    "elapsedMs": 33045,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "routedModel": "deepseek/deepseek-v4.1-flash-1017",
+    "finishReason": "stop",
+    "usage": {
+      "prompt_tokens": 1110,
+      "completion_tokens": 11786,
+      "total_tokens": 12896,
+      "cost": 0.001210568,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 768,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.001210568,
+        "upstream_inference_prompt_cost": 0.000031968,
+        "upstream_inference_completions_cost": 0.0011786
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 8725,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    },
+    "contentLength": 11882,
+    "maxTokensSent": 16384,
+    "inputCharsSent": 4033,
+    "reason": null,
+    "error": null,
+    "resultOk": true,
+    "resultKeys": [
+      "ok",
+      "ir",
+      "model",
+      "usage"
+    ]
+  },
+  {
+    "run": 3,
+    "label": "full-cls",
+    "kind": "document-understand",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 590,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 16384,
+    "inputCharsSent": 4033,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in",
+    "error": {
+      "message": "This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.",
+      "code": 402,
+      "metadata": {
+        "reason": "in_flight_budget_exhausted",
+        "limit_source": "openrouter_in_flight_budget",
+        "remedy_hint": "Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.",
+        "headers": {
+          "Retry-After": "120"
+        },
+        "provider_name": null
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 4,
+    "label": "full-cls",
+    "kind": "dashboard-mapping",
+    "attemptIndex": 1,
+    "status": 200,
+    "elapsedMs": 23638,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "routedModel": "deepseek/deepseek-v4.1-flash-1017",
+    "finishReason": "length",
+    "usage": {
+      "prompt_tokens": 967,
+      "completion_tokens": 8192,
+      "total_tokens": 9159,
+      "cost": 0.000858672,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 512,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.000858672,
+        "upstream_inference_prompt_cost": 0.000039472,
+        "upstream_inference_completions_cost": 0.0008192
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 8192,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    },
+    "contentLength": 0,
+    "maxTokensSent": 8192,
+    "inputCharsSent": 3251,
+    "reason": "OpenRouter output terpotong: budget token output habis (kemungkinan reasoning tokens).",
+    "error": null,
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 5,
+    "label": "full-cls",
+    "kind": "dashboard-mapping",
+    "attemptIndex": 1,
+    "status": 200,
+    "elapsedMs": 23764,
+    "model": "deepseek/deepseek-v4.1-flash-1017",
+    "routedModel": "deepseek/deepseek-v4.1-flash-1017",
+    "finishReason": "length",
+    "usage": {
+      "prompt_tokens": 967,
+      "completion_tokens": 8192,
+      "total_tokens": 9159,
+      "cost": 0.000858672,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 512,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.000858672,
+        "upstream_inference_prompt_cost": 0.000039472,
+        "upstream_inference_completions_cost": 0.0008192
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 8192,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    },
+    "contentLength": 0,
+    "maxTokensSent": 8192,
+    "inputCharsSent": 3251,
+    "reason": "OpenRouter output terpotong: budget token output habis (kemungkinan reasoning tokens).",
+    "error": null,
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 6,
+    "label": "full-cls",
+    "kind": "dashboard-mapping",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 502,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 8192,
+    "inputCharsSent": 3251,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in",
+    "error": {
+      "message": "This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.",
+      "code": 402,
+      "metadata": {
+        "reason": "in_flight_budget_exhausted",
+        "limit_source": "openrouter_in_flight_budget",
+        "remedy_hint": "Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.",
+        "headers": {
+          "Retry-After": "120"
+        },
+        "provider_name": null
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 7,
+    "label": "long-patrol",
+    "kind": "document-understand",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 821,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 16384,
+    "inputCharsSent": 6197,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1784. To increase, visit https://openrouter.ai/settings/credits and ",
+    "error": {
+      "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1784. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account",
+      "code": 402,
+      "metadata": {
+        "limit_source": "openrouter_credits",
+        "remedy_hint": "Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.",
+        "provider_name": null,
+        "previous_errors": [
+          {
+            "code": 402,
+            "message": "This request's maximum cost exceeds your available credits. Add credits, or lower max_tokens or prompt size."
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 6858. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4032. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 6953. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 3252. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 3877. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4200. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2880. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 6721. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4800. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2971. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2888. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2240. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2520. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2520. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 6721. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4032. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2240. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 6721. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2585. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2888. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2100. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 7468. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4032. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 3360. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4032. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2520. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 3360. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 8065. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1344. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 840. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2301. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2016. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 2800. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 7755. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 4480. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 8065. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 7755. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1008. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1120. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 1680. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 840. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 840. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 840. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          }
+        ]
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 8,
+    "label": "long-patrol",
+    "kind": "document-understand",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 491,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 16384,
+    "inputCharsSent": 6197,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and u",
+    "error": {
+      "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account",
+      "code": 402,
+      "metadata": {
+        "limit_source": "openrouter_credits",
+        "remedy_hint": "Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.",
+        "provider_name": null,
+        "previous_errors": [
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          }
+        ]
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 9,
+    "label": "long-patrol",
+    "kind": "document-understand",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 492,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 16384,
+    "inputCharsSent": 6197,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and u",
+    "error": {
+      "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account",
+      "code": 402,
+      "metadata": {
+        "limit_source": "openrouter_credits",
+        "remedy_hint": "Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.",
+        "provider_name": null,
+        "previous_errors": [
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 16384 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          }
+        ]
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 10,
+    "label": "long-patrol",
+    "kind": "dashboard-mapping",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 456,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 8192,
+    "inputCharsSent": 5415,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in",
+    "error": {
+      "message": "This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.",
+      "code": 402,
+      "metadata": {
+        "reason": "in_flight_budget_exhausted",
+        "limit_source": "openrouter_in_flight_budget",
+        "remedy_hint": "Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.",
+        "headers": {
+          "Retry-After": "120"
+        },
+        "provider_name": null
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 11,
+    "label": "long-patrol",
+    "kind": "dashboard-mapping",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 500,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 8192,
+    "inputCharsSent": 5415,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in",
+    "error": {
+      "message": "This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.",
+      "code": 402,
+      "metadata": {
+        "reason": "in_flight_budget_exhausted",
+        "limit_source": "openrouter_in_flight_budget",
+        "remedy_hint": "Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.",
+        "headers": {
+          "Retry-After": "120"
+        },
+        "provider_name": null,
+        "previous_errors": [
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 7755. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 7468. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 4032. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 4480. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 2971. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 3877. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 2888. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 7755. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          }
+        ]
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  },
+  {
+    "run": 12,
+    "label": "long-patrol",
+    "kind": "dashboard-mapping",
+    "attemptIndex": 1,
+    "status": 402,
+    "elapsedMs": 468,
+    "model": null,
+    "routedModel": null,
+    "finishReason": null,
+    "usage": null,
+    "contentLength": 0,
+    "maxTokensSent": 8192,
+    "inputCharsSent": 5415,
+    "reason": "OpenRouter HTTP 402: {\"error\":{\"message\":\"This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and up",
+    "error": {
+      "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account",
+      "code": 402,
+      "metadata": {
+        "limit_source": "openrouter_credits",
+        "remedy_hint": "Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.",
+        "provider_name": null,
+        "previous_errors": [
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 268. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          },
+          {
+            "code": 402,
+            "message": "This request requires more credits, or fewer max_tokens. You requested up to 8192 tokens, but can only afford 201. To increase, visit https://openrouter.ai/settings/credits and upgrade to a paid account"
+          }
+        ]
+      }
+    },
+    "resultOk": false,
+    "resultKeys": [
+      "ok",
+      "reason"
+    ]
+  }
+]

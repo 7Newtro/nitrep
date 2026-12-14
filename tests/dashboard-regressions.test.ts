@@ -111,12 +111,12 @@ section('3. BMH & OSP security');
   const statusOf = (name: string) => s.bmhSecurity.find(b => b.itemName === name)?.status;
 
   check('BMH SEA-US (🆗) = NORMAL', statusOf('BMH SEA-US') === 'NORMAL', String(statusOf('BMH SEA-US')));
-  check('SEA-US Line 1 (pihak ke-3) = ABNORMAL', statusOf('SEA-US Line 1') === 'ABNORMAL', String(statusOf('SEA-US Line 1')));
+  check('SEA-US Line 1 (pihak ke-3) = MONITORING', statusOf('SEA-US Line 1') === 'MONITORING', String(statusOf('SEA-US Line 1')));
   check('SEA-US Line 2 (perbaikan drainase) = MONITORING', statusOf('SEA-US Line 2') === 'MONITORING', String(statusOf('SEA-US Line 2')));
   check('IGG Line 1 (perbaikan pedestal) = MONITORING', statusOf('IGG Line 1') === 'MONITORING', String(statusOf('IGG Line 1')));
   check('IGG Line 2 (perbaikan drainase) = MONITORING', statusOf('IGG Line 2') === 'MONITORING', String(statusOf('IGG Line 2')));
   check('OSP Telin Seg 1 (tanpa aktivitas) = NORMAL', statusOf('OSP Telin Seg 1') === 'NORMAL', String(statusOf('OSP Telin Seg 1')));
-  check('OSP Telin Seg 3 (pihak ke-3) = ABNORMAL', statusOf('OSP Telin Seg 3') === 'ABNORMAL', String(statusOf('OSP Telin Seg 3')));
+  check('OSP Telin Seg 3 (pihak ke-3) = MONITORING', statusOf('OSP Telin Seg 3') === 'MONITORING', String(statusOf('OSP Telin Seg 3')));
   check('Third-party activity terdeteksi dari item', s.thirdPartyActivity?.status === 'DETECTED', String(s.thirdPartyActivity?.status));
 }
 

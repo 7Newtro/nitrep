@@ -43,8 +43,12 @@ export type FactKind =
   | 'HAZARD'              // bahaya / risiko ("bahaya kelembapan tinggi")
   | 'ACTION'              // monitoring / mitigasi / perbaikan / follow-up
   | 'STATUS'              // status perangkat (PAC 1 Working, UPS normal)
+  | 'ACTIVITY_STATUS'     // status aktivitas/pekerjaan (planned..closed)
+  | 'SAFETY'              // safety/permit observation (domain O)
   | 'EQUIPMENT_REFERENCE' // entity dirujuk tanpa status ("PAC 1 dan PAC 2");
                           // TANPA status karangan — jujur "status unknown".
+  | 'ACTIVITY'            // aktivitas operasional bebas (penggalian, pengecekan, patroli)
+                          // tanpa status/nilai — disimpan sebagai preliminary info.
 
 export type SiteId = 'KAUDITAN' | 'MANADO_MINAHASA' | 'DC_MDO_CENTRUM';
 
@@ -130,7 +134,13 @@ export function segmentReportText(rawText: string): string[] {
     .flatMap(line =>
       // Pemisah kalimat: titik/koma-titik/semicolon/bullet diikuti spasi.
       // Desimal ("13.2", "2.500") aman karena tidak ada spasi setelah titik.
-      line.split(/(?:[.;•]|(?<!\d)-)\s+/)
+      line.split(/(?:[;•]|(?<!\d)-)\s+|(?<![Rr])\.\s+(?=\S)/)
+    )
+    .flatMap(seg =>
+      // Pemisah klausa bebas: koma diikuti keyword metrik/entitas -> klausa baru
+      // (mencegah satu segmen memuat suhu + humidity sekaligus, yang akan
+      //  kehilangan salah satu). Koma desimal ("2,750") aman: tidak ada spasi.
+      seg.split(/,\s+(?=(?:suhu|temp|temperature|humidity|kelembapan|kelembaban|bank|rectifier|pac|\bac\b|genset|bbm|solar|mmr|nms|ruangan|battery|baterai)\b)/i)
     )
     // Buang bullet/nomor urut TANPA melahap nilai numerik ("31°C di..." tetap utuh):
     // - bullet: karakter non-digit di awal
@@ -163,9 +173,11 @@ function detectSite(seg: string): { site?: SiteId; confidence: number; fuzzy?: b
 
   const res = resolveSite(seg, evidence);
   if (res.siteId && res.method === 'EXACT_ALIAS') {
-    // "manado" polos tetap kecocokan lemah (facility umum)
+    // "manado" polos (tanpa Minahasa/MaMi/CLS) = kata umum wilayah, BUKAN site
+    // laporan. Jangan jadikan site -> docSite inheritance tetap berlaku.
     const isWeak = /\bmanado\b/i.test(seg) && !/minahasa|mami|cls/i.test(seg);
-    return { site: canonicalToLegacy(res.siteId), confidence: isWeak ? 0.75 : res.confidence };
+    if (isWeak) return { confidence: 0 };
+    return { site: canonicalToLegacy(res.siteId), confidence: res.confidence };
   }
   if (res.siteId && res.method === 'FUZZY_CONTEXT') {
     // Typo dipulihkan secara kontekstual — confidence lebih rendah + penanda review
@@ -349,9 +361,9 @@ function isEntityNumberingOnly(seg: string): boolean {
   return /^(r\.?\s*)?(rectifier\s*\d+|rectifier\s*[a-z]|conv(?:erter)?\s*\d+|line\s*\d+|pac\s*\d+|ac\s*\d+|fp\d+|pu\s*\d+|seg(?:men)?\s*\d+|ruas\s*\d+)$/i.test(seg.trim());
 }
 
-function extractEnvironmentFact(seg: string): ExtractedFact | null {
-  const isTemp = TEMP_HINT.test(seg) || TEMP_HINT_TYPO.test(seg);
-  const isHum = HUMIDITY_HINT.test(seg);
+function extractEnvironmentFact(seg: string, force?: 'TEMP' | 'HUM'): ExtractedFact | null {
+  const isTemp = force === 'TEMP' ? true : force === 'HUM' ? false : (TEMP_HINT.test(seg) || TEMP_HINT_TYPO.test(seg));
+  const isHum = force === 'HUM' ? true : force === 'TEMP' ? false : HUMIDITY_HINT.test(seg);
 
   // V2 (Req #2/#18): "MMR 31" — angka telanjang setelah ruangan dikenal
   // dianggap suhu ruangan (domain corpus: satu-satunya metrik numerik room).
@@ -380,10 +392,14 @@ function extractEnvironmentFact(seg: string): ExtractedFact | null {
   // ("R. Rectifier 1: PAC 1 | PAC 2 | 22 °C" -> 22, BUKAN digit "1" pada
   // nama ruangan/PAC). Fallback angka pertama hanya bila tak ada unit
   // ("MMR 31", "temprature 31").
-  const unitNum = seg.match(/(\d+(?:[.,]\d+)?)\s*(?:°\s*C\b|C\b|derajat|celcius|celsius|%|\brh\b)/i);
+  const unitNum = force === 'HUM'
+    ? seg.match(/(\d+(?:[.,]\d+)?)\s*(?:%|\brh\b)/i)
+    : force === 'TEMP'
+      ? seg.match(/(\d+(?:[.,]\d+)?)\s*(?:°\s*C\b|C\b|derajat|celcius|celsius)/i)
+      : seg.match(/(\d+(?:[.,]\d+)?)\s*(?:°\s*C\b|C\b|derajat|celcius|celsius|%|\brh\b)/i);
   const num2 = unitNum
     ? { value: parseFloat(unitNum[1].replace(',', '.')), raw: unitNum[1] }
-    : extractNumber(seg);
+    : extractNumber(seg.replace(/\b(rectifier|pac|ac|conv(?:erter)?|line|seg(?:men)?|ruas|pu|fp)\s*\d+[a-z]?\b/gi, ' '));
 
   const num = extractNumber(seg);
   const hasTempUnit = /(?:°\s*|deg|derajat|celcius|celsius|\bC\b)/i.test(seg);
@@ -493,6 +509,9 @@ function extractStatusFacts(seg: string): ExtractedFact | null {
     }
   }
   if (/\b(battery|baterai|batre)\b/i.test(seg)) {
+    if (/abnormal/i.test(seg)) {
+      return { kind: 'BATTERY_STATUS', value: null, unit: 'ABNORMAL', confidence: 0.85, rawSegment: seg, requiresContext: false };
+    }
     if (/normal/i.test(seg)) {
       return { kind: 'BATTERY_STATUS', value: null, unit: 'NORMAL', confidence: 0.85, rawSegment: seg, requiresContext: false };
     }
@@ -607,12 +626,13 @@ const ACTION_VOCAB: Array<{ canonical: string; re: RegExp }> = [
  * referensi perangkat; memasukkannya bikin room context bocor).
  */
 const EQUIPMENT_UNIT_RE = /\b(pac|split\s*ac|ac)\s*(\d+|[a-d])\b/gi;
-const STATUS_WORD_RE = /\b(working|standby|stanby|standby|normal|down|trip|fault|mati|jalan|siaga|on|off)\b/i;
+const STATUS_WORD_RE = /\b(working|standby|stanby|normal|abnormal|down|trip|fault|mati|jalan|siaga|on|off)\b/i;
 
 function canonicalEquipmentStatus(raw: string): string {
   const s = raw.toLowerCase();
   if (/working|jalan|\bon\b/.test(s)) return 'WORKING';
   if (/standby|stanby|siaga/.test(s)) return 'STANDBY';
+  if (/abnormal/.test(s)) return 'ABNORMAL';
   if (/normal/.test(s)) return 'NORMAL';
   if (/down|trip|fault|mati/.test(s)) return 'DOWN';
   return raw.toUpperCase();
@@ -692,6 +712,70 @@ export function extractHazardFact(seg: string): ExtractedFact | null {
 }
 
 /**
+ * ACTIVITY STATUS (Iteration 3): state machine for work/activity status.
+ * Maps natural language (ID/EN/mixed) to a canonical state. Most specific
+ * patterns first. Does not infer completion from past tense alone; "selesai
+ * tetapi belum diuji" -> AWAITING_VERIFICATION, not COMPLETED.
+ */
+const ACTIVITY_STATE_PATTERNS: Array<{ state: string; re: RegExp }> = [
+  { state: 'AWAITING_VERIFICATION', re: /belum\s*(diuji|diverifikasi|dites)|not\s*verified|verification\s*pending|awaiting\s*verification|selesai\s*(tapi|tetapi|namun)\s*belum/i },
+  { state: 'VERIFIED', re: /telah\s*(diuji|diverifikasi)|sudah\s*(diuji|diverifikasi)|verified|diuji\s*ok/i },
+  { state: 'RESTORED', re: /sudah\s*up|telah\s*pulih|restored|kembali\s*normal|link\s*(up|normal)|pulih/i },
+  { state: 'CLOSED', re: /ditutup|closed/i },
+  { state: 'COMPLETED', re: /selesai\s*(?!.*belum)|completed|done\b|telah\s*selesai|sudah\s*selesai/i },
+  { state: 'NOT_STARTED', re: /belum\s*(dimulai|mulai)|not\s*started|spare\s*part\s*sudah\s*tersedia/i },
+  { state: 'BLOCKED', re: /tertunda|blocked|kendala|terhambat/i },
+  { state: 'PENDING', re: /menunggu|pending|waiting/i },
+  { state: 'IN_PROGRESS', re: /sedang\s*(melakukan|diperbaiki|berjalan|koordinasi|proses)|in\s*progress|on\s*going\s*work/i },
+  { state: 'ONGOING', re: /masih\s*berjalan|monitoring\s*(masih|lanjutan)|ongoing|berlangsung/i },
+  { state: 'SCHEDULED', re: /dijadwalkan|scheduled|agenda/i },
+  { state: 'PLANNED', re: /akan\s*(melakukan|diperbaiki|dilakukan)|planned|rencana/i }
+];
+
+export function extractActivityStatusFact(seg: string): ExtractedFact | null {
+  const low = seg.toLowerCase();
+  // "belum selesai" overrides completed
+  if (/belum\s*selesai|not\s*completed|tidak\s*selesai/i.test(low)) return { kind: 'ACTIVITY_STATUS', value: null, unit: 'IN_PROGRESS', confidence: 0.85, rawSegment: seg, requiresContext: false };
+  for (const p of ACTIVITY_STATE_PATTERNS) {
+    if (p.re.test(seg)) {
+      return { kind: 'ACTIVITY_STATUS', value: null, unit: p.state, confidence: 0.85, rawSegment: seg, requiresContext: false };
+    }
+  }
+  return null;
+}
+
+/**
+ * SAFETY / WORK PERMIT (Domain O, Iteration 3). Distinguishes permit states
+ * and safety observations vs confirmed incidents.
+ */
+const PERMIT_STATE_PATTERNS: Array<{ state: string; re: RegExp }> = [
+  { state: 'REQUESTED', re: /diminta|requested|pengajuan/i },
+  { state: 'APPROVED', re: /disetujui|approved|diterbitkan/i },
+  { state: 'ACTIVE', re: /aktif|active|berlaku/i },
+  { state: 'SUSPENDED', re: /ditangguhkan|suspended/i },
+  { state: 'CLOSED', re: /ditutup|closed/i }
+];
+
+export function extractSafetyFact(seg: string): ExtractedFact | null {
+  const safetyKw = /(permit\s*to\s*work|ptw|work\s*permit|jsa|job\s*safety\s*analysis|hiradc|hazard\s*identification|risk\s*assessment|ppe|apd|loto|lockout|tagout|isolasi\s*listrik|electrical\s*isolation|working\s*at\s*height|confined\s*space|hot\s*work|safety\s*briefing|toolbox\s*meeting|near\s*miss|unsafe\s*act|unsafe\s*condition|safety\s*inspection|keselamatan|k3)/i;
+  if (!safetyKw.test(seg)) return null;
+  // permit state
+  for (const p of PERMIT_STATE_PATTERNS) {
+    if (p.re.test(seg)) {
+      return { kind: 'SAFETY', value: null, unit: `PERMIT_${p.state}`, confidence: 0.85, rawSegment: seg, requiresContext: false };
+    }
+  }
+  // safety observation vs incident
+  if (/near\s*miss|unsafe\s*act|unsafe\s*condition/i.test(seg)) {
+    return { kind: 'SAFETY', value: null, unit: 'SAFETY_OBSERVATION', confidence: 0.85, rawSegment: seg, requiresContext: false };
+  }
+  if (/kecelakaan|accident|insiden|incident/i.test(seg)) {
+    return { kind: 'SAFETY', value: null, unit: 'SAFETY_INCIDENT', confidence: 0.85, rawSegment: seg, requiresContext: false };
+  }
+  return { kind: 'SAFETY', value: null, unit: 'SAFETY_INFO', confidence: 0.8, rawSegment: seg, requiresContext: false };
+}
+
+/**
  * ACTION / MITIGATION (Req #1): "Status: Monitoring, koordinasi dengan NOC"
  * -> ACTION MONITORING. Satu fakta per segmen (kutipan pertama), tanpa
  * mengarang tindakan yang tidak tertulis.
@@ -742,6 +826,40 @@ export function extractEquipmentStatusFacts(seg: string): ExtractedFact[] {
 }
 
 /**
+ * COMPONENT STATUS (Iteration 3): hierarchical equipment status for any
+ * component (rectifier, battery bank, ups, genset, pac, pln, ats, sensor,
+ * pfe, link, optical, network). Returns STATUS facts per detected component.
+ */
+const COMPONENT_NAME_RE = /\b(rectifier|battery\s*bank\s*[a-z0-9]+|battery|ups|genset|pln|ats|sensor|pfe|link|optical|network|pac)\b/gi;
+export function extractComponentStatusFacts(seg: string): ExtractedFact[] {
+  const out: ExtractedFact[] = [];
+  if (!STATUS_WORD_RE.test(seg)) return out;
+  COMPONENT_NAME_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  const seen = new Set<string>();
+  while ((m = COMPONENT_NAME_RE.exec(seg)) !== null) {
+    const name = m[0].trim();
+    const after = seg.slice(m.index, m.index + 60);
+    const stM = after.match(/\(\s*(working|standby|stanby|normal|abnormal|down|trip|fault|mati|jalan|siaga|on|off)\s*\)|\b(working|standby|stanby|normal|abnormal|down|trip|fault|mati|jalan|siaga|on|off)\b/i);
+    if (!stM) continue;
+    const token = name.toUpperCase();
+    const key = token + '|' + stM[0].toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      kind: 'STATUS',
+      value: null,
+      unit: canonicalEquipmentStatus(stM[0]),
+      equipment: token,
+      confidence: 0.85,
+      rawSegment: seg,
+      requiresContext: false
+    });
+  }
+  return out;
+}
+
+/**
  * EQUIPMENT_REFERENCE (Req #3): "pac 1 dan pac 2" (tanpa status)
  * -> PAC 1 referenced + PAC 2 referenced, status UNKNOWN — BUKAN karangan.
  */
@@ -763,6 +881,31 @@ export function extractEquipmentReferenceFacts(seg: string): ExtractedFact[] {
     });
   }
   return out;
+}
+
+/**
+ * ACTIVITY (context-free message intelligence): menangkap aktivitas operasional
+ * bebas (penggalian, pengecekan, perbaikan, patroli, monitoring) yang tidak
+ * memiliki nilai numerik/status, agar pesan pendek tidak hilang. Disimpan
+ * sebagai preliminary (requiresContext SITE) — tidak diarang.
+ */
+export function extractActivityFact(seg: string): ExtractedFact | null {
+  // Headings/roster lines are NOT activity reports.
+  if (/on\s*duty|kesimpulan|next\s*focus|kondisi\s*cuaca|\bcuaca\b/i.test(seg)) return null;
+  const kw = /\b(pekerjaan|penggalian|excavation|pengecekan|pemeriksaan|perbaikan|patroli|patrol|monitoring|pemeliharaan|inspeksi|inspection|activity|work)\b/i;
+  if (!kw.test(seg)) return null;
+  const lineM = seg.match(/\bline\s*(\d+)\b/i);
+  const equipment = lineM ? `Line ${lineM[1]}` : undefined;
+  return {
+    kind: 'ACTIVITY',
+    value: null,
+    unit: 'REPORTED',
+    equipment,
+    confidence: 0.7,
+    rawSegment: seg,
+    requiresContext: true,
+    contextMissing: 'SITE'
+  };
 }
 
 // -------------------------------------------------------------
@@ -828,7 +971,7 @@ export function extractFactsFromText(
       // IMPROVEMENT 2 (Req #3/#4): kalimat bermakna operasional ("kebakaran cls
       // kauditan", "bmh kotor site kauditan") BUKAN deklarasi site — harus
       // diekstrak sebagai observasi (incident/condition/finding/hazard/...).
-      !/kotor|berdebu|debu|berkarat|retak|rusak|bocor|lembab|lembap|kelembapa|bahaya|risiko|kebakaran|\bfire\b|incident|alarm|gangguan|fault|banjir|longsor|petir|pencurian|monitoring|mitigasi|koordinasi|follow|tindak|\bbmh\b|\bpac\b|\bac\b|\bups\b|patroli|patrol/i.test(seg) &&
+      !/kotor|berdebu|debu|berkarat|retak|rusak|bocor|lembab|lembap|kelembapa|bahaya|risiko|kebakaran|\bfire\b|incident|alarm|gangguan|fault|banjir|longsor|petir|pencurian|putus|\bbreak\b|\bfiber\b|\bcable\b|monitoring|mitigasi|koordinasi|follow|tindak|\bbmh\b|\bpac\b|\bac\b|\bups\b|patroli|patrol/i.test(seg) &&
       // V27 (Req #9/#6): "Manado On Duty" dsb. BUKAN deklarasi site —
       // jangan biarkan baris roster mengubah currentSite dokumen.
       !/on\s*duty|patroli|kesimpulan|next\s*focus/i.test(seg);
@@ -853,23 +996,37 @@ export function extractFactsFromText(
     // IMPROVEMENT 2 (Req #2): analisis berlapis — incident/hazard/condition
     // dievaluasi SEBELUM metrik numerik agar "kelembapan tinggi" (tanpa %)
     // menjadi observasi bermakna, BUKAN NEED VALUE palsu.
+    const envFacts: ExtractedFact[] = (TEMP_HINT.test(seg) && HUMIDITY_HINT.test(seg))
+      ? [extractEnvironmentFact(seg, 'TEMP'), extractEnvironmentFact(seg, 'HUM')].filter((x): x is ExtractedFact => !!x)
+      : [extractEnvironmentFact(seg)].filter((x): x is ExtractedFact => !!x);
+
     let fact: ExtractedFact | null =
       extractThirdPartyStatus(seg) ||
+      extractActivityStatusFact(seg) ||
+      extractSafetyFact(seg) ||
       extractIncidentFact(seg) ||
       extractHazardFact(seg) ||
       extractConditionFact(seg) ||
-      extractEnvironmentFact(seg) ||
+      (envFacts.length && !(TEMP_HINT.test(seg) && HUMIDITY_HINT.test(seg)) ? envFacts[0] : null) ||
       extractFuelFact(seg, docHasFuelContext) ||
       extractStatusFacts(seg) ||
       extractConverterStatus(seg) ||
       extractWeatherFact(seg) ||
-      extractActionFact(seg);
+      extractActionFact(seg) ||
+      extractActivityFact(seg);
 
     // IMPROVEMENT 2 (Req #1/#3): observasi STATUS perangkat ber-unit &
     // EQUIPMENT_REFERENCE ("pac 1 dan pac 2") — SELALU diekstrak, bahkan saat
     // segmen juga memuat metrik lain ("MMR ... 30 derajat pac 1 dan pac 2").
     const extraFacts: ExtractedFact[] = [];
-    const eqFacts = [...extractEquipmentStatusFacts(seg), ...extractEquipmentReferenceFacts(seg)];
+    const rawEqFacts = [...extractEquipmentStatusFacts(seg), ...extractComponentStatusFacts(seg), ...extractEquipmentReferenceFacts(seg)];
+    const seenEq = new Set<string>();
+    const eqFacts = rawEqFacts.filter(f => {
+      const key = (f.equipment || '') + '|' + (f.unit || '') + '|' + f.kind;
+      if (seenEq.has(key)) return false;
+      seenEq.add(key);
+      return true;
+    });
     if (!fact) {
       if (eqFacts.length > 0) {
         fact = eqFacts[0];
@@ -880,6 +1037,24 @@ export function extractFactsFromText(
         if (cand.kind === fact.kind && cand.equipment === fact.equipment) continue;
         extraFacts.push(cand);
       }
+    }
+
+    // V2 Iter2: preserve all environment metrics present in the same segment
+    // (temp + humidity must not collapse into one).
+    for (const cand of envFacts) {
+      if (!cand) continue;
+      // Do not inject NEED VALUE env facts when a higher-level semantic fact
+      // (incident/hazard/condition/action/status) was already found in segment.
+      if (cand.value == null && fact && fact.kind !== 'TEMPERATURE' && fact.kind !== 'HUMIDITY') continue;
+      if (fact && cand === fact) continue;
+      if (fact && cand.kind === fact.kind && cand.value !== null && cand.value === fact.value) continue;
+      extraFacts.push(cand);
+    }
+
+    if (!fact && envFacts.length > 0) {
+      fact = envFacts[0];
+      const idx = extraFacts.indexOf(fact);
+      if (idx >= 0) extraFacts.splice(idx, 1);
     }
 
     if (!fact) {

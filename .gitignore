@@ -2,6 +2,8 @@ node_modules/
 build/
 dist/
 coverage/
+# Runtime data (laporan, lampiran, log) — jangan publish
+data/
 .DS_Store
 *.log
 .env*
@@ -9,3 +11,4 @@ coverage/
 
 # Artefak QA besar (bisa diregenerasi: node tests/qa001-ui-export.cjs)
 tests/qa001-a4.pdf
+.env

@@ -8,7 +8,7 @@
 
 import React, { useState } from 'react';
 import { CanonicalReportState } from '../schema/types';
-import { X, Send, Bot, User, Sparkles, HelpCircle, AlertCircle } from 'lucide-react';
+import { X, Send, Bot, User, Sparkles, Loader2 } from 'lucide-react';
 
 interface AiAssistantDrawerProps {
   isOpen: boolean;
@@ -36,14 +36,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
   onClose,
   reportState
 }) => {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome',
-      sender: 'assistant',
-      text: 'Halo! Saya asisten intelijen operasional Telin NIT Manado & Kauditan. Anda dapat menanyakan evaluasi metrik optik SEA-US, PFE, lingkungan, ketahanan bahan bakar genset, atau kepatuhan standar internasional.',
-      timestamp: '08:00'
-    }
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputQuestion, setInputQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -79,7 +72,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
         nextFocus: reportState.nextFocus
       };
 
-      const res = await fetch('/api/gemini/chat', {
+      const res = await fetch('/api/openrouter/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q, reportSummary })
@@ -186,9 +179,9 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
         })}
 
         {isLoading && (
-          <div className="flex items-center space-x-2 text-xs text-slate-500 animate-pulse">
-            <Bot className="w-4 h-4 text-sky-600" />
-            <span>AI sedang menganalisis data kanonikal...</span>
+          <div className="flex items-center space-x-2 text-xs text-slate-500">
+            <Loader2 className="w-4 h-4 text-sky-600 animate-spin" />
+            <span>Memproses...</span>
           </div>
         )}
       </div>
@@ -217,9 +210,6 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
             <Send className="w-4 h-4" />
           </button>
         </form>
-        <p className="text-[10px] text-slate-400 mt-1.5 text-center">
-          Grounded on session data. Jawaban AI divalidasi oleh deterministic rules.
-        </p>
       </div>
 
     </div>
