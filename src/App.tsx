@@ -79,7 +79,8 @@ export function App() {
   // 1. STATE INITIALIZATION (Empty State by default, Rule B, E, BO)
   const initialReportState = (() => {
     const r = initialPrefs.reportState;
-    if (!r) return createEmptyReportState();
+    const hasReport = !!(r && r.isParsed && (initialPrefs.rawInputText || '').trim());
+    if (!r || !hasReport) return createEmptyReportState();
     if (!r.metadata) r.metadata = {} as any;
     if (!r.metadata.reportDayDate || r.metadata.reportDayDate === '—' || r.metadata.reportDayDate === '— (Belum Ada Laporan)') {
       r.metadata.reportDayDate = getCurrentReportDate();
