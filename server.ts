@@ -384,7 +384,7 @@ app.post('/api/openrouter/chat', aiGlobalRateLimit, aiEndpointRateLimit, async (
   } catch { /* non-fatal */ }
   const { generateGroundedAnswer } = await import('./server/deterministicAnswer');
   const fallback = generateGroundedAnswer(question, reportSummary);
-  return res.json({ reply: fallback, isAiGenerated: false, debugReason: result?.reason || 'unknown' });
+  return res.json({ reply: fallback, isAiGenerated: false });
 });
 
 /** AI Analysis via OpenRouter (terstruktur; membedakan fakta vs interpretasi). */
