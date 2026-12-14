@@ -340,6 +340,9 @@ app.post('/api/openrouter/chat', aiGlobalRateLimit, aiEndpointRateLimit, async (
   ];
   const chatStart = Date.now();
   const result = await callOpenRouterChat(messages);
+  if (!result.ok) {
+    console.error('[OpenRouter chat] gagal:', result.reason);
+  }
   if (result.ok) {
           const safe = sanitizeOutputForSecrets(result.content)
         .replace(/\*{1,3}/g, '')
