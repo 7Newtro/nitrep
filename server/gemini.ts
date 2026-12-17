@@ -559,6 +559,6 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
     return { ok: true, reply: reply.slice(0, 8000), model: cfg.model };
   } catch (err) {
     console.warn('Gemini chat gagal:', describeError(err));
-    return { ok: false, reason: 'Gemini API error' };
+    return { ok: false, reason: describeError(err) };
   }
 }
