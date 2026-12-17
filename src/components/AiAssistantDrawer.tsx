@@ -72,7 +72,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
         nextFocus: reportState.nextFocus
       };
 
-      const res = await fetch('/api/openrouter/chat', {
+      const res = await fetch('/api/gemini/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q, reportSummary })

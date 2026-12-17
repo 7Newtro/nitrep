@@ -138,6 +138,12 @@ app.post('/api/gemini/chat', aiGlobalRateLimit, aiEndpointRateLimit, async (req:
     });
   }
 
+  // Pertanyaan identitas/pengembang/AI yang digunakan → jawab sebagai RIVAL.AI,
+  // tanpa menyentuh provider eksternal.
+  if (isIdentityQuestion(question)) {
+    return res.json({ reply: getPublicIdentityReply(), isAiGenerated: false, identity: PUBLIC_AI_IDENTITY });
+  }
+
   // Scope guard: tolak pertanyaan di luar konteks laporan operasional.
   if (!isOperationalInput(question)) {
     return res.status(422).json({
@@ -158,7 +164,15 @@ app.post('/api/gemini/chat', aiGlobalRateLimit, aiEndpointRateLimit, async (req:
 
   const result = await chatAnswer(question, reportSummary);
   if (result.ok) {
-    return res.json({ reply: result.reply, isAiGenerated: true });
+    const safe = sanitizeOutputForSecrets(result.reply)
+      .replace(/\*{1,3}/g, '')
+      .replace(/#{1,6}\s*/g, '')
+      .replace(/`+/g, '')
+      .replace(/^\s*[-•*]+\s*/gm, '')
+      .replace(/_{1,2}/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim() || getPublicIdentityReply();
+    return res.json({ reply: safe, isAiGenerated: true, identity: PUBLIC_AI_IDENTITY });
   }
   const fallbackAnswer = generateGroundedAnswer(question, reportSummary);
   return res.json({
