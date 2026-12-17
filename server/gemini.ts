@@ -38,7 +38,7 @@ export interface GeminiConfig {
 }
 
 const DEFAULT_MODEL = 'gemini-3.8-flash'; // Terverifikasi di ai.google.dev/gemini-api/docs/models
-const DEFAULT_TIMEOUT_MS = 20_000;
+const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_INPUT_CHARS = 20_000;   // batasi panjang laporan yang dikirim ke Gemini
 const DEFAULT_MAX_OUTPUT_TOKENS = 2_048;
 const DEFAULT_MAX_RETRIES = 1;            // hanya 429/503, backoff tetap
