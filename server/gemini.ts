@@ -550,11 +550,15 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
   const summaryJson = JSON.stringify(reportSummary ?? {}).slice(0, 8000);
   try {
     const client = aiClient!;
-    const result = await callGeminiWithGuards(signal => client.models.generateContent({
+    const genPromise = client.models.generateContent({
       model: cfg.model,
       contents: CHAT_PROMPT + summaryJson + CHAT_RULES + question.slice(0, 1000),
-      config: { maxOutputTokens: cfg.maxOutputTokens, abortSignal: signal }
-    }), cfg);
+      config: { maxOutputTokens: cfg.maxOutputTokens }
+    });
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error('Gemini chat timeout')), cfg.timeoutMs);
+    });
+    const result = await Promise.race([genPromise, timeoutPromise]);
     const resultAny = result as { text?: unknown };
     const reply = (typeof resultAny?.text === 'string' ? resultAny.text : '').trim() || 'Model tidak menghasilkan teks.';
     return { ok: true, reply: reply.slice(0, 8000), model: cfg.model };
