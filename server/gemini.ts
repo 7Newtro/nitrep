@@ -548,22 +548,30 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
   const baseCfg = readGeminiConfig();
   const cfg = { ...baseCfg, maxOutputTokens: Math.min(baseCfg.maxOutputTokens, 512) };
   const summaryJson = JSON.stringify(reportSummary ?? {}).slice(0, 8000);
-  try {
-    const client = aiClient!;
-    const genPromise = client.models.generateContent({
-      model: cfg.model,
-      contents: CHAT_PROMPT + summaryJson + CHAT_RULES + question.slice(0, 1000),
-      config: { maxOutputTokens: cfg.maxOutputTokens }
-    });
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error('Gemini chat timeout')), cfg.timeoutMs);
-    });
-    const result = await Promise.race([genPromise, timeoutPromise]);
-    const resultAny = result as { text?: unknown };
-    const reply = (typeof resultAny?.text === 'string' ? resultAny.text : '').trim() || 'Model tidak menghasilkan teks.';
-    return { ok: true, reply: reply.slice(0, 8000), model: cfg.model };
-  } catch (err) {
-    console.warn('Gemini chat gagal:', describeError(err));
-    return { ok: false, reason: describeError(err) };
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const client = aiClient!;
+      const genPromise = client.models.generateContent({
+        model: cfg.model,
+        contents: CHAT_PROMPT + summaryJson + CHAT_RULES + question.slice(0, 1000),
+        config: { maxOutputTokens: cfg.maxOutputTokens }
+      });
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('Gemini chat timeout')), cfg.timeoutMs);
+      });
+      const result = await Promise.race([genPromise, timeoutPromise]);
+      const resultAny = result as { text?: unknown };
+      const reply = (typeof resultAny?.text === 'string' ? resultAny.text : '').trim() || 'Model tidak menghasilkan teks.';
+      return { ok: true, reply: reply.slice(0, 8000), model: cfg.model };
+    } catch (err) {
+      lastErr = err;
+      const msg = describeError(err).toLowerCase();
+      console.warn('Gemini chat gagal:', describeError(err));
+      const retriable = msg.includes('503') || msg.includes('429') || msg.includes('unavailable') || msg.includes('overloaded') || msg.includes('rate');
+      if (!retriable || attempt >= 1) break;
+      await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+    }
   }
+  return { ok: false, reason: describeError(lastErr) };
 }
