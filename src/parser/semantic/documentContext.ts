@@ -67,7 +67,7 @@ const WEATHER_VOCAB: Array<{ code: WeatherCode; label: string; patterns: RegExp[
   { code: 'HEAVY_RAIN', label: 'Hujan Deras', patterns: [/hujan\s*deras/i, /heavy\s*rain/i, /hujan\s*lebat/i] },
   { code: 'RAIN', label: 'Hujan', patterns: [/\bhujan\b/i, /\brain\b/i] },
   { code: 'DRIZZLE', label: 'Gerimis', patterns: [/gerimis/i, /drizzle/i] },
-  { code: 'STORM', label: 'Badai', patterns: [/badai/i, /storm/i, /puting\s*beliung/i] },
+  { code: 'STORM', label: 'Badai', patterns: [/\bbadai\b/i, /\bstorm\b/i, /puting\s*beliung/i] },
   { code: 'WINDY', label: 'Angin Kencang', patterns: [/angin\s*kencang/i, /berangin/i, /berangin/i, /windy/i, /angin/i] },
   { code: 'PARTLY_CLOUDY', label: 'Cerah Berawan', patterns: [/cerah\s*berawan/i, /berawan\s*cerah/i, /partly\s*cloudy/i] },
   { code: 'OVERCAST', label: 'Mendung', patterns: [/mendung/i, /overcast/i] },
@@ -146,7 +146,7 @@ export function normalizeDateToIso(text: string): { iso: string; raw: string; ha
 
   // --- Nama bulan: "1 Oktober 2026" / "01 October 2026" / "1 Okt 26" ---
   const monthRe = new RegExp(
-    `\\b(\\d{1,2})\\s+(${MONTH_WORDS_RE})\\.?\\s+(\\d{4}|\\d{2})\\b`,
+    `\\b(\\d{1,2})\\s+(${MONTH_WORDS_RE})\\.?\\s*(?:,|-)?\\s*(\\d{4}|\\d{2})\\b`,
     'i'
   );
   m = t.match(monthRe);
@@ -354,6 +354,18 @@ export function resolveDocumentSite(text: string): {
     }
   }
 
+  // --- PASS 1b: judul laporan building security ("CLS Manado Minahasa Building Security Report ...") ---
+  for (const line of lines.slice(0, 5)) {
+    const clean = line.replace(/[*_~]/g, '').trim();
+    if (!/building|security|report/i.test(clean)) continue;
+    const m = clean.match(/cls\s+(kauditan|manado\s*[- ]?\s*minahasa)/i);
+    if (m) {
+      const id: CanonicalSiteId = /kauditan/i.test(m[1]) ? 'CLS_KAUDITAN' : 'CLS_MANADO_MINAHASA';
+      const site = CANONICAL_SITES.find(s => s.siteId === id);
+      return { siteId: id, label: site?.displayName ?? m[0].toUpperCase(), confidence: 0.95, source: 'HEADER' };
+    }
+  }
+
   // --- PASS 2: baris site mandiri ("CLS Kauditan" sendirian) ---
   for (const line of lines.slice(0, 25)) {
     if (/\bmanado\b/i.test(line) && !/minahasa|mami|cls/i.test(line)) continue;
@@ -411,9 +423,9 @@ export function extractDocumentContext(rawText: string): DocumentContext {
 
   // --- WEATHER: label eksplisit dulu, lalu kata cuaca standalone ---
   let weather: { code: WeatherCode; label: string; raw: string } | null = null;
-  const weatherLabelMatch = cleaned.match(/(?:kondisi\s*cuaca|cuaca|weather)\s*[:=]?\s*([^\n]+)/i);
+  const weatherLabelMatch = cleaned.match(/(?:kondisi\s*cuaca|cuaca|weather(?:\s*conditions?)?)\s*[:=*]*\s*([^\n]*)(?:\n\s*[•*\-]?\s*([^\n]*))?/i);
   if (weatherLabelMatch) {
-    weather = resolveWeatherFromText(weatherLabelMatch[1]);
+    weather = resolveWeatherFromText(`${weatherLabelMatch[1] ?? ''} ${weatherLabelMatch[2] ?? ''}`);
   }
   if (!weather) {
     weather = resolveWeatherFromText(cleaned);

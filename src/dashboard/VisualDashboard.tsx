@@ -564,7 +564,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             {renderStatusBadge(executiveSummary.nokiaStatus ?? 'NO_DATA', 'executiveSummary.nokiaStatus')}
             {renderStatusLabel(executiveSummary.nokiaStatus ?? 'NO_DATA')}
             <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
-              <EditableSpan value={executiveSummary.nokiaNote ?? 'Menunggu input laporan'} path="executiveSummary.nokiaNote" />
+              <EditableSpan value={executiveSummary.nokiaNote || 'Menunggu input laporan'} path="executiveSummary.nokiaNote" />
             </span>
           </div>
 
@@ -673,7 +673,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
           <div className={`grid grid-cols-1 gap-4 items-center ${showThresholdDetail ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             
             {/* 3 Kolom Baris Batang */}
-            <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
               
               {/* SEA-US (RX) Bars — threshold-driven, axis dBm linear */}
               <div className="bg-slate-50/80 p-3 rounded-lg border border-slate-200">
@@ -896,7 +896,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
       {/* 4. THREE TABLES: SEA-US, IGG, DWDM 6500 */}
       {/* ============================================================== */}
       {showOptTables && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mb-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4 items-start">
           
           {/* Table 1: SEA-US OPTICAL POWER */}
           <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">

@@ -344,7 +344,8 @@ function stripRoomTokens(seg: string): string {
     }
   }
   return out
-    .replace(/\b((?:battery|power|control|equipment|transmission|server)\s+room(?:\s+[a-z]+)?|room\s+[a-z]+)\b/gi, ' ')
+    .replace(/\b((?:battery|power|control|equipment|transmission|server)\s+room(?:\s+[a-z]+)?|room\s+[a-z0-9]+)\b/gi, ' ')
+    .replace(/\b(rectifier|battery|nms|mmr|pac|conv(?:erter)?|pu|fp|line|seg(?:men)?|ruas)\s+\d+\b/gi, ' ')
     .replace(/\br\.?\s*/gi, ' ')
     .trim();
 }
@@ -355,10 +356,11 @@ function stripRoomTokens(seg: string): string {
  * segmen adalah bagian dari nama entity → bukan data.
  */
 function isEntityNumberingOnly(seg: string): boolean {
-  const residual = stripRoomTokens(seg);
+  const s = seg.replace(/[*:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const residual = stripRoomTokens(s);
   if (/\d/.test(residual)) return false; // masih ada angka di luar nama room → nilai
   // Angka hanya pada nama entity (rectifier/conv/line/pac/fp/pu + room generic)
-  return /^(r\.?\s*)?(rectifier\s*\d+|rectifier\s*[a-z]|conv(?:erter)?\s*\d+|line\s*\d+|pac\s*\d+|ac\s*\d+|fp\d+|pu\s*\d+|seg(?:men)?\s*\d+|ruas\s*\d+)$/i.test(seg.trim());
+  return /^(r\.?\s*)?((?:rectifier|battery|nms|mmr|pac)\s+(?:room\s*)?\d+|rectifier\s*[a-z]|conv(?:erter)?\s*\d+|line\s*\d+|pac\s*\d+|ac\s*\d+|fp\d+|pu\s*\d+|seg(?:men)?\s*\d+|ruas\s*\d+)$/i.test(s);
 }
 
 function extractEnvironmentFact(seg: string, force?: 'TEMP' | 'HUM'): ExtractedFact | null {
@@ -376,6 +378,8 @@ function extractEnvironmentFact(seg: string, force?: 'TEMP' | 'HUM'): ExtractedF
     const hasOtherUnit = /%|dbm|\bmA\b|\bV\b|\bkm\b|\bliter\b|\bL\b/i.test(seg);
     if (roomFirst && num && !hasOtherUnit && num.value >= -20 && num.value <= 100) {
       if (isEntityNumberingOnly(seg)) return null; // heading/list number, bukan data
+      // "Co Location 2nd Floor" / "3rd Floor" -> nomor lantai, bukan suhu.
+      if (/\b\d+(?:st|nd|rd|th)\b|\bfloor\b/i.test(seg)) return null;
       return {
         kind: 'TEMPERATURE',
         value: num.value,

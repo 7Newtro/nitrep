@@ -617,7 +617,7 @@ export function App() {
       <main className="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* ==================== KOLOM KIRI: RAW REPORT ==================== */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-4">
+        <div className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-4">
         {/* ============================================================== */}
         {/* 1. SINGLE RAW INPUT (Rule G, 4, 7) */}
         {/* ============================================================== */}
@@ -660,7 +660,7 @@ export function App() {
             value={rawInputText}
             onChange={e => setRawInputText(e.target.value)}
             placeholder="Paste teks laporan harian operasional di sini... (Contoh: DAILY REPORT Perangkat & ALPRO, SEA-US Davao Line 1 TX +13,2 dBm RX +2,6 dBm, PFE SEA-US Current -1200 mA, Suhu NMS Kauditan 19 °C, Solar 10800 L... atau Laporan Security saja...)"
-            className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50/50 resize-none overflow-y-auto max-h-[80vh]"
+            className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50/50 resize-none overflow-y-auto max-h-[45vh] lg:max-h-[80vh]"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
@@ -697,7 +697,7 @@ export function App() {
         </div>
 
         {/* ==================== KOLOM KANAN: DASHBOARD ==================== */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+        <div className="lg:col-span-8 xl:col-span-9 space-y-4">
         {/* ============================================================== */}
         {/* 2. DASHBOARD TOOLS & CUSTOMIZATION BAR */}
         {/* ============================================================== */}

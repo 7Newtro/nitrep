@@ -594,6 +594,7 @@ function assignTemperature(
     r => r.locationGroup === group && r.roomName.toLowerCase() === expectedName
   );
 
+  if (!row && value === null) return; // ruangan tanpa nilai tidak perlu baris baru
   if (!row) {
     // Ruangan baru yang memang dilaporkan user (mis. "Battery Room C") -> append.
     // (nilai & status di-set di bawah; jangan double-assign di sini)
@@ -613,9 +614,10 @@ function assignTemperature(
     row.temperatureC = value;
     const th = evaluateThresholdValue(value, { parameter: 'TEMPERATURE', site: group, room: row.roomName });
     row.status = th ? th.status : 'NORMAL';
-  } else {
+  } else if (row.temperatureC === null) {
     row.status = 'NOT_REPORTED'; // disebut tapi tanpa angka (NEED VALUE)
   }
+  // Nilai "-" tidak boleh menimpa suhu ruangan yang sudah terbaca sebelumnya.
   if (humidityPct !== undefined && humidityPct !== null) row.humidityPct = humidityPct;
   if (unitAc && unitAc !== '—') row.unitAc = unitAc;
 }
@@ -718,8 +720,8 @@ function extractSiteConditionFromFacts(
  * 3. "*Battery Room:*" + "* Temperature: 21°C/62"  (Building Security: suhu+humidity)
  * 4. Header site: "A. Lokasi CLS KAUDITAN" / "CLS KAUDITAN:" / "== 2nd Floor ==" konteks
  */
-function extractSiteConditionFromLines(text: string, state: CanonicalReportState, segmentation?: SegmentationResult): Set<string> {
-  let currentSite: SiteId | undefined;
+function extractSiteConditionFromLines(text: string, state: CanonicalReportState, segmentation?: SegmentationResult, initialSite?: SiteId): Set<string> {
+  let currentSite: SiteId | undefined = initialSite;
   let pendingRoom: string | undefined;
   let pendingAc: string | undefined;
   // V27 (Req #2/#5): baris yang nilainya sudah di-assign ke slot canonical
@@ -1145,6 +1147,8 @@ function extractOnDuty(text: string, state: CanonicalReportState, segmentation?:
   let subsection: 'nitManado' | 'patroli' | null = null;
   let subsectionResetDone = false;
 
+  const SECTION_BREAK_RE = /^\s*\*?\s*(weather|kondisi\s*cuaca|cuaca|cctv|front\s*gate|crane|fire|external|operational|oprasional|conclusion|kesimpulan|pemeriksaan|pengecekan|koordinat|jalur|bmh|sea\s*-?\s*us|igg|osp\b|fraunthall|generator|outdoor|\d(st|nd|rd|th)\s*floor|rooftop)/i;
+
   const isHeader = (line: string) => /^[A-Z][A-Z0-9 &()\\/\\-]{3,}:?$/.test(line) && !/on\s*duty/i.test(line);
   const isStatusLine = (line: string) => /^(stanby|standby|sakit|cuti|izin|libur|off|leave|nihil)\b/i.test(line);
   const isVehicleLine = (line: string) => /DB\s*\d|kendaraan|vehicle|motor|car|mobil/i.test(line);
@@ -1166,6 +1170,10 @@ function extractOnDuty(text: string, state: CanonicalReportState, segmentation?:
     if (!line) continue;
 
     if (/on\s*duty/i.test(line)) {
+      // Baris kendaraan ("DB 2219 HJ : ON DUTY") / status, bukan header roster.
+      if (isVehicleLine(line) || /^\s*[*•\-]?\s*DB\s*\d/i.test(line)) continue;
+      // Security on duty = daftar personel security, bukan roster NIT/Patroli.
+      if (/security\s+on\s+duty/i.test(line)) { inSection = false; subsection = null; continue; }
       // Tentukan subsection target
       let target: 'nitManado' | 'patroli' | null = null;
       if (/patroli/i.test(line)) target = 'patroli';
@@ -1191,10 +1199,11 @@ function extractOnDuty(text: string, state: CanonicalReportState, segmentation?:
     }
 
     if (!inSection) continue;
+    if (/^[=*_.\s-]+$/.test(line)) { inSection = false; subsection = null; continue; }
+    if (SECTION_BREAK_RE.test(line)) { inSection = false; subsection = null; continue; }
     if (/^nit\s*[-–]?\s*manado/i.test(line)) { subsection = 'nitManado'; continue; }
     if (/^patroli/i.test(line)) { subsection = 'patroli'; continue; }
     if (isHeader(line)) break;
-    if (/^[=*_.\s-]+$/.test(line)) continue;
     if (!subsection) continue;
 
     const nameMatch = line.match(/^\d+[.)]\s*(.+)$/);
@@ -1208,7 +1217,7 @@ function extractOnDuty(text: string, state: CanonicalReportState, segmentation?:
       continue;
     }
 
-    if (!/[:]/.test(line) && !isStatusLine(line) && !isVehicleLine(line) && /^[A-Za-z][A-Za-z\s.'-]{4,40}$/.test(line)) {
+    if (!/[:]/.test(line) && !isStatusLine(line) && !isVehicleLine(line) && /^[A-Z][a-zA-Z.'-]+(?:\s+[A-Z][a-zA-Z.'-]+){1,3}$/.test(line)) {
       addNames(line, state.onDuty[subsection]);
     }
   }
@@ -1322,7 +1331,7 @@ function computeExecutiveSummary(state: CanonicalReportState, faultDetected: boo
 
   if (state.executiveSummary.nokiaStatus !== undefined || hasNokiaData) {
     state.executiveSummary.nokiaStatus = summarize(hasNokiaData, nokiaChannelStatus === 'NO_DATA' ? 'NORMAL' : nokiaChannelStatus);
-    state.executiveSummary.nokiaNote = hasNokiaData ? 'Line 1 & Line 2 sesuai input' : '—';
+    state.executiveSummary.nokiaNote = hasNokiaData ? 'Line 1 & Line 2 sesuai input' : 'Menunggu input laporan';
   }
 
   state.executiveSummary.pfeSeaUsStatus = faultDetected && hasPfeSeaUs
@@ -1524,7 +1533,8 @@ export function parseRawOperationalReport(
   }
 
   // 8. SITE CONDITION — dari baris tabel format, lalu semantic facts (fill gap saja)
-  const consumedTempLines = extractSiteConditionFromLines(text, state, segmentation);
+  const docSiteId: SiteId | undefined = docCtx.siteId === 'CLS_KAUDITAN' ? 'KAUDITAN' : docCtx.siteId === 'CLS_MANADO_MINAHASA' ? 'MANADO_MINAHASA' : docCtx.siteId === 'DC_MDO_CENTRUM' ? 'DC_MDO_CENTRUM' : undefined;
+  const consumedTempLines = extractSiteConditionFromLines(text, state, segmentation, docSiteId);
   extractSiteConditionFromFacts(state, facts, consumedTempLines);
 
   // 9. BBM
