@@ -67,7 +67,7 @@ export function isGeminiEnabled(): boolean {
 export function readGeminiConfig(): GeminiConfig {
   return {
     model: (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL,
-    timeoutMs: Math.min(Math.max(numEnv('GEMINI_TIMEOUT_MS', DEFAULT_TIMEOUT_MS), 30000), 45000),
+    timeoutMs: Math.min(Math.max(numEnv('GEMINI_TIMEOUT_MS', DEFAULT_TIMEOUT_MS), 60000), 120000),
     maxInputChars: numEnv('GEMINI_MAX_INPUT_CHARS', DEFAULT_MAX_INPUT_CHARS),
     maxOutputTokens: numEnv('GEMINI_MAX_OUTPUT_TOKENS', DEFAULT_MAX_OUTPUT_TOKENS),
     maxRetries: numEnv('GEMINI_MAX_RETRIES', DEFAULT_MAX_RETRIES)
@@ -546,7 +546,7 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
   { ok: true; reply: string; model: string } | { ok: false; reason: string }
 > {
   const baseCfg = readGeminiConfig();
-  const cfg = { ...baseCfg, maxOutputTokens: Math.min(baseCfg.maxOutputTokens, 1024) };
+  const cfg = { ...baseCfg, maxOutputTokens: Math.min(baseCfg.maxOutputTokens, 512) };
   const summaryJson = JSON.stringify(reportSummary ?? {}).slice(0, 8000);
   try {
     const client = aiClient!;
