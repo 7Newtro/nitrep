@@ -380,7 +380,7 @@ async function callGeminiJson(opts: GeminiJsonCallOptions): Promise<unknown> {
   const resultAny = result as { text?: unknown };
   const text = typeof resultAny?.text === 'string' ? resultAny.text : '';
   const stripped = text.trim();
-  if (!stripped) throw new Error('Gemini mengembalikan output kosong');
+  if (!stripped) throw new Error('AI mengembalikan output kosong');
   const first = stripped[0] === '{' || stripped[0] === '['
     ? stripped
     : stripped.slice(stripped.search(/[[{]/));
@@ -474,7 +474,7 @@ export async function geminiDashboardMap(text: string): Promise<{
   conflicts: string[];
 } | { ok: false; reason: string }> {
   const cfg = readGeminiConfig();
-  if (!isGeminiReady()) return { ok: false, reason: 'Gemini tidak aktif.' };
+  if (!isGeminiReady()) return { ok: false, reason: 'AI tidak aktif.' };
   const client = aiClient!;
   const prompt = DASHBOARD_MAPPING_PROMPT + text.slice(0, 16000) + '\n"""';
   try {
@@ -488,7 +488,7 @@ export async function geminiDashboardMap(text: string): Promise<{
     });
     const result = await Promise.race([genPromise, timeoutPromise]) as { text?: unknown };
     const raw = typeof result?.text === 'string' ? result.text.trim() : '';
-    if (!raw) return { ok: false, reason: 'Gemini mengembalikan output kosong.' };
+    if (!raw) return { ok: false, reason: 'AI mengembalikan output kosong.' };
     const first = raw[0] === '{' || raw[0] === '[' ? raw : raw.slice(raw.search(/[[{]/));
     const parsed = JSON.parse(first);
     const fields = Array.isArray(parsed?.fields) ? parsed.fields : [];
@@ -639,5 +639,5 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
       await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
     }
   }
-  return { ok: false, reason: 'Gemini API error' };
+  return { ok: false, reason: 'AI API error' };
 }

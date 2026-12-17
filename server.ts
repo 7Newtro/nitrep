@@ -200,7 +200,7 @@ app.post('/api/gemini/analyze', aiGlobalRateLimit, aiEndpointRateLimit, async (r
     return res.status(403).json({ error: getPublicIdentityReply(), blocked: true, identity: PUBLIC_AI_IDENTITY });
   }
   if (!isGeminiReady()) {
-    return res.status(503).json({ error: 'Gemini tidak terkonfigurasi/aktif.', identity: PUBLIC_AI_IDENTITY });
+    return res.status(503).json({ error: 'AI tidak terkonfigurasi/aktif.', identity: PUBLIC_AI_IDENTITY });
   }
   const result = await geminiDashboardMap(text);
   if (!result.ok) return res.status(502).json({ error: result.reason, identity: PUBLIC_AI_IDENTITY });
@@ -241,7 +241,7 @@ app.post('/api/gemini/extract', aiGlobalRateLimit, aiEndpointRateLimit, async (r
     return res.json({
       isAiGenerated: false,
       facts: [],
-      note: 'AI tidak aktif (GEMINI_API_KEY tidak ada atau GEMINI_ENABLED=false). Parser deterministik tetap sumber kebenaran.'
+      note: 'AI tidak aktif. Parser deterministik tetap sumber kebenaran.'
     });
   }
 
