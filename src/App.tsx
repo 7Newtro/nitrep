@@ -32,6 +32,7 @@ import { tryParseJsonReport } from './parser/validation/reportStateValidator';
 import { evaluateInputValidity } from './parser/validity/inputValidityGate';
 import { ExtractionContext } from './parser/semantic/naturalLanguageExtractor';
 import { runAiFallbackExtraction } from './services/aiExtraction';
+import { decideAiAssist } from './services/aiGap';
 import { runSemanticPipeline, PIPELINE_STAGE_LABELS, PIPELINE_READY_STAGE } from './services/semanticPipeline';
 import { describeKnowledgeGraph } from './parser/semantic/knowledgeGraph';
 import { recomputeThresholdStatuses, collectManualStatusPaths } from './parser/rules/thresholdReactive';
@@ -217,7 +218,8 @@ export function App() {
       setPipelineStage(PIPELINE_READY_STAGE);
       showNotification('Dashboard berhasil digenerate dari input JSON!');
       persistKnowledgeExample(rawInputText, jsonState);
-      void runGeminiMapping();
+      const jsonAiDecision = decideAiAssist(jsonState, rawInputText);
+      if (jsonAiDecision.action === 'analyze') void runGeminiMapping(jsonAiDecision.analyzeText);
       setTimeout(() => setPipelineStage(prev => (prev === PIPELINE_READY_STAGE ? 0 : prev)), 1400);
       return;
     }
@@ -251,7 +253,8 @@ export function App() {
       setReportState(applyManualEdits(parsed));
       setSessionContext(parsed.requiresContext?.length ? sessionContext : {});
       persistKnowledgeExample(rawInputText, parsed);
-      void runGeminiMapping();
+      const aiDecision = decideAiAssist(parsed, rawInputText);
+      if (aiDecision.action === 'analyze') void runGeminiMapping(aiDecision.analyzeText);
       setPipelineStage(PIPELINE_READY_STAGE); // [9] Ready.
       showNotification(
         mergeBase
@@ -263,7 +266,7 @@ export function App() {
       // tapi status/model TIDAK pernah ditampilkan ke user.
       // AI FALLBACK (Requirement #5, #6, #15): hanya bila ada input ambigu.
       // AI menghasilkan JSON terstruktur -> divalidasi parser -> patch state.
-      if (parsed.requiresContext?.length || parsed.unmatchedSegments?.length) {
+      if (aiDecision.action === 'extract') {
         setIsAiEnhancing(true);
         runAiFallbackExtraction(rawInputText, parsed, sessionContext)
           .then(result => {
@@ -291,14 +294,17 @@ export function App() {
   // Gemini assist terintegrasi ke Generate Dashboard: setelah parsing selesai,
   // Gemini mencoba membantu menempatkan field yang sulit/berubah. Best-effort,
   // gagal/kuota habis tidak mengganggu dashboard hasil parsing.
-  const runGeminiMapping = async () => {
-    if (!rawInputText.trim()) return;
+  const runGeminiMapping = async (sourceText?: string) => {
+    const text = (sourceText ?? rawInputText).trim();
+    if (!text) return;
     setIsMapping(true);
     try {
       const res = await fetch('/api/gemini/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ task: 'dashboard_mapping', question: rawInputText, reportSummary: reportState })
+        // Kirim hanya teks yang perlu dipetakan; state penuh tidak dikirim ke
+        // endpoint ini (server tidak memakainya) agar request ringan.
+        body: JSON.stringify({ task: 'dashboard_mapping', question: text })
       });
       const data = await res.json();
       if (res.ok && data && !data.error) {

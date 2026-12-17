@@ -17,6 +17,7 @@
 import { parseRawOperationalReport } from '../parser/masterParser';
 import { extractFactsFromText, ExtractionContext } from '../parser/semantic/naturalLanguageExtractor';
 import { CanonicalReportState } from '../schema/types';
+import { selectGapSegments } from './aiGap';
 
 interface AiExtractedFact {
   site?: string | null;
@@ -100,10 +101,13 @@ export async function runAiFallbackExtraction(
     return { ok: false, message: 'Parser deterministik sudah memahami seluruh input — AI tidak diperlukan.' };
   }
 
-  const ambiguousText = [
-    ...(currentState.requiresContext || []).map(r => r.segment),
-    ...(currentState.unmatchedSegments || [])
-  ].join('\n');
+  // Hanya kirim segmen ambigu yang benar-benar bermakna (bukan baris
+  // terstruktur/heading/roster yang sudah ditangani parser deterministik).
+  const gapSegments = selectGapSegments(currentState);
+  if (gapSegments.length === 0) {
+    return { ok: false, message: 'Tidak ada celah bermakna — AI tidak diperlukan.' };
+  }
+  const ambiguousText = gapSegments.join('\n');
 
   try {
     const res = await fetch('/api/gemini/extract', {

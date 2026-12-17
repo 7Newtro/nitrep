@@ -15,8 +15,9 @@
  *     (off sampai izin penggunaan data dikonfirmasi oleh operator).
  *   - Input non-operasional ditolak SEBELUM menyentuh Gemini (hemat kuota,
  *     anti penyalahgunaan).
- *   - Retry maksimal 1x hanya untuk 429/5xx; timeout via AbortController;
- *     output bias dibatasi maxOutputTokens.
+ *   - Retry maksimal 1x hanya untuk gangguan server 503/overloaded; kuota habis
+ *     (429) dan timeout TIDAK di-retry; output dibatasi maxOutputTokens dan
+ *     hasil sukses di-cache 30 menit agar input sama tidak memanggil ulang.
  *   - Output model divalidasi ketat: observasi tanpa evidence (sourceSpan tidak
  *     ada di teks asli), entity tidak diizinkan, atau tipe/langka di luar
  *     kontrak DIBUANG, bukan dipercaya.
@@ -326,9 +327,55 @@ function describeError(err: unknown): string {
 }
 
 function isRetriable(err: unknown): boolean {
+  // Hanya gangguan server sementara. Kuota habis (429/resource_exhausted) dan
+  // timeout TIDAK di-retry: retry hanya membuang kuota / menggandakan token.
   const m = describeError(err).toLowerCase();
-  return m.includes('429') || m.includes('503') || m.includes('overloaded') ||
-    m.includes('rate limit') || m.includes('resource_exhausted') || m.includes('timeout');
+  return m.includes('503') || m.includes('overloaded') || m.includes('unavailable');
+}
+
+// -------------------------------------------------------------
+// CACHE HASIL AI (in-memory, TTL 30 menit) — input sama tidak memanggil ulang
+// -------------------------------------------------------------
+const AI_CACHE_TTL_MS = 30 * 60 * 1000;
+const AI_CACHE_MAX = 40;
+const aiResultCache = new Map<string, { expiresAt: number; value: unknown }>();
+
+function cacheKey(prefix: string, payload: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < payload.length; i++) {
+    h ^= payload.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${prefix}:${payload.length}:${(h >>> 0).toString(36)}`;
+}
+
+function getCachedResult<T>(key: string): T | undefined {
+  const hit = aiResultCache.get(key);
+  if (!hit) return undefined;
+  if (hit.expiresAt <= Date.now()) {
+    aiResultCache.delete(key);
+    return undefined;
+  }
+  return JSON.parse(JSON.stringify(hit.value)) as T;
+}
+
+function setCachedResult(key: string, value: unknown): void {
+  if (aiResultCache.size >= AI_CACHE_MAX) {
+    const oldest = aiResultCache.keys().next().value;
+    if (oldest !== undefined) aiResultCache.delete(oldest);
+  }
+  aiResultCache.set(key, { expiresAt: Date.now() + AI_CACHE_TTL_MS, value });
+}
+
+/** Few-shot ringkas: maksimal 1 contoh, input & output dipotong agar prompt hemat. */
+function buildFewShotBlock(input: string, inputLimit = 600, outputLimit = 500): string {
+  const simEx = retrieveSimilarExamples(input, 1);
+  if (!simEx.length) return '';
+  return '\n\nCONTOH LAPORAN SERUPA (few-shot; pelajari pola, JANGAN salin nilai):\n' +
+    simEx.map((ex, i) =>
+      `--- Contoh ${i + 1} ---\nINPUT:\n${String(ex.inputText ?? '').slice(0, inputLimit)}\nOUTPUT (dashboard valid, ringkas):\n${JSON.stringify(ex.dashboard ?? {}).slice(0, outputLimit)}`
+    ).join('\n') +
+    '\n--- AKHIR CONTOH ---\n';
 }
 
 async function callGeminiWithGuards<T>(
@@ -416,19 +463,13 @@ export async function semanticInterpret(text: string): Promise<{
   const cfg = readGeminiConfig();
   let input = text;
   if (input.length > cfg.maxInputChars) input = input.slice(0, cfg.maxInputChars); // batasi panjang laporan
-  // Dynamic Few-Shot: sisipkan 2 contoh paling mirip dari knowledge bank.
-  const simEx = retrieveSimilarExamples(input, 2);
-  const fewShotBlock = simEx.length
-    ? '\n\nCONTOH LAPORAN SERUPA (few-shot; pelajari pola, JANGAN salin nilai):\n' +
-      simEx.map((ex, i) => `--- Contoh ${i + 1} ---\nINPUT:\n${ex.inputText}\nOUTPUT (dashboard valid, ringkas):\n${JSON.stringify(ex.dashboard ?? {}).slice(0, 1200)}`).join('\n') +
-      '\n--- AKHIR CONTOH ---\n'
-    : '';
+  const fewShotBlock = buildFewShotBlock(input);
   try {
     const parsed = await callGeminiJson({
       systemStyle: 'semantic-interpret',
       userText: SEMANTIC_PROMPT + fewShotBlock + input + '\n"""',
       schema: semanticResponseSchema,
-      cfg
+      cfg: { ...cfg, maxOutputTokens: Math.min(cfg.maxOutputTokens, 1024) }
     });
     const validated = validateSemanticOutput(input, parsed);
     return { ok: true, ...validated };
@@ -456,7 +497,8 @@ Kembalikan HANYA JSON valid dengan skema:
 }
 Aturan:
 - extractionStatus salah satu: EXPLICIT, INFERRED, NOT_REPORTED, NOT_VERIFIED, CONFLICT.
-- Jika informasi tidak disebut, buat field dengan value null dan extractionStatus NOT_REPORTED.
+- Hanya kembalikan field yang informasinya ADA di laporan. JANGAN membuat daftar field NOT_REPORTED.
+- missingInformation cukup maksimal 5 nama field singkat yang tidak disebut laporan.
 - destinationPath gunakan path kanonikal yang ada (contoh: metadata.reportDayDate, documentContext.siteLabel, onDuty.nitManado, optical.seaUsChannels.0.txPower, pfe.seaUsTotal.currentMa, siteCondition.0.temperatureC, bbmGenset.0.dailyTankLiters, bmhSecurity.0.statusText, conclusion, nextFocus, metadata.weather).
 - Untuk field numerik kembalikan ANGKA tanpa satuan.
 - Jangan tentukan status operasional final.
@@ -476,12 +518,16 @@ export async function geminiDashboardMap(text: string): Promise<{
   const cfg = readGeminiConfig();
   if (!isGeminiReady()) return { ok: false, reason: 'AI tidak aktif.' };
   const client = aiClient!;
-  const prompt = DASHBOARD_MAPPING_PROMPT + text.slice(0, 16000) + '\n"""';
+  const inputText = text.slice(0, 12000);
+  const key = cacheKey('map', inputText);
+  const cached = getCachedResult<any>(key);
+  if (cached) return cached;
+  const prompt = DASHBOARD_MAPPING_PROMPT + inputText + '\n"""';
   try {
     const genPromise = client.models.generateContent({
       model: cfg.model,
       contents: prompt,
-      config: { responseMimeType: 'application/json', maxOutputTokens: Math.min(cfg.maxOutputTokens, 4096) }
+      config: { responseMimeType: 'application/json', maxOutputTokens: Math.min(cfg.maxOutputTokens, 1024) }
     });
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => reject(new Error('Gemini timeout')), Math.min(cfg.timeoutMs, 120000));
@@ -492,13 +538,15 @@ export async function geminiDashboardMap(text: string): Promise<{
     const first = raw[0] === '{' || raw[0] === '[' ? raw : raw.slice(raw.search(/[[{]/));
     const parsed = JSON.parse(first);
     const fields = Array.isArray(parsed?.fields) ? parsed.fields : [];
-    return {
-      ok: true,
+    const mapResult = {
+      ok: true as const,
       summary: typeof parsed?.summary === 'string' ? parsed.summary : '',
       fields,
       missingInformation: Array.isArray(parsed?.missingInformation) ? parsed.missingInformation.filter((x: any) => typeof x === 'string') : [],
       conflicts: Array.isArray(parsed?.conflicts) ? parsed.conflicts.filter((x: any) => typeof x === 'string') : []
     };
+    setCachedResult(key, mapResult);
+    return mapResult;
   } catch (err) {
     console.warn('Gemini dashboard map gagal:', describeError(err));
     return { ok: false, reason: describeError(err) };
@@ -569,20 +617,20 @@ export async function extractFacts(text: string, context: unknown): Promise<
   let input = text;
   if (input.length > cfg.maxInputChars) input = input.slice(0, cfg.maxInputChars);
   const contextSnip = JSON.stringify(context ?? {}).slice(0, 1000);
-  const simEx = retrieveSimilarExamples(input, 2);
-  const fewShotBlock = simEx.length
-    ? '\n\nCONTOH LAPORAN SERUPA (few-shot; pelajari pola, JANGAN salin nilai):\n' +
-      simEx.map((ex, i) => `--- Contoh ${i + 1} ---\nINPUT:\n${ex.inputText}\nOUTPUT (dashboard valid, ringkas):\n${JSON.stringify(ex.dashboard ?? {}).slice(0, 1200)}`).join('\n') +
-      '\n--- AKHIR CONTOH ---\n'
-    : '';
+  const key = cacheKey('extract', input + '|' + contextSnip);
+  const cached = getCachedResult<{ ok: true; facts: ValidatedFact[] }>(key);
+  if (cached) return cached;
+  const fewShotBlock = buildFewShotBlock(input);
   try {
     const parsed = await callGeminiJson({
       systemStyle: 'fact-extract',
       userText: EXTRACTION_PROMPT + contextSnip + fewShotBlock + '\n\nTeks operator:\n"""' + input + '\n"""',
       schema: factsResponseSchema,
-      cfg
+      cfg: { ...cfg, maxOutputTokens: Math.min(cfg.maxOutputTokens, 1024) }
     });
-    return { ok: true, facts: validateFactArray(parsed) };
+    const result = { ok: true as const, facts: validateFactArray(parsed) };
+    setCachedResult(key, result);
+    return result;
   } catch (err) {
     console.warn('Gemini extract gagal:', describeError(err));
     return { ok: false, reason: 'AI gagal dihubungi; memakai hasil parser deterministik saja.' };
@@ -634,7 +682,8 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
       lastErr = err;
       const msg = describeError(err).toLowerCase();
       console.warn('Gemini chat gagal:', describeError(err));
-      const retriable = msg.includes('503') || msg.includes('429') || msg.includes('unavailable') || msg.includes('overloaded') || msg.includes('rate');
+      // Hanya gangguan server sementara; kuota habis/timeout tidak di-retry.
+      const retriable = msg.includes('503') || msg.includes('unavailable') || msg.includes('overloaded');
       if (!retriable || attempt >= 1) break;
       await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
     }
