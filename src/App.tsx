@@ -35,7 +35,8 @@ import { runAiFallbackExtraction } from './services/aiExtraction';
 import { runSemanticPipeline, PIPELINE_STAGE_LABELS, PIPELINE_READY_STAGE } from './services/semanticPipeline';
 import { describeKnowledgeGraph } from './parser/semantic/knowledgeGraph';
 import { recomputeThresholdStatuses, collectManualStatusPaths } from './parser/rules/thresholdReactive';
-import { validateDestinationPath, validateValueForPath } from './utils/dashboardMapping';
+import { validateDestinationPath, validateValueForPath, applyDashboardMapping } from './utils/dashboardMapping';
+import { DashboardMappingReviewModal } from './components/DashboardMappingReviewModal';
 import { loadUserPreferences, saveUserPreferences } from './utils/userPreferences';
 import { syncRawReportText } from './utils/rawReportSync';
 import { DashboardSettingsPanel } from './components/DashboardSettingsPanel';
@@ -89,6 +90,9 @@ export function App() {
   })();
   const [reportState, setReportState] = useState<CanonicalReportState>(initialReportState);
   const [rawInputText, setRawInputText] = useState<string>(initialPrefs.rawInputText ?? '');
+  const [isMapping, setIsMapping] = useState(false);
+  const [mappingResult, setMappingResult] = useState<any>(null);
+  const [isMappingModalOpen, setIsMappingModalOpen] = useState(false);
   // RAW REPORT INPUT mengikuti tinggi teks (paste laporan panjang tidak
   // scroll di dalam kotak) — dihitung ulang setiap input berubah.
   const rawInputRef = useRef<HTMLTextAreaElement>(null);
@@ -281,6 +285,45 @@ export function App() {
     }
   };
 
+
+  const handleAnalyzeAndMapToDashboard = async () => {
+    if (!rawInputText.trim()) {
+      showNotification('Input laporan kosong.');
+      return;
+    }
+    setIsMapping(true);
+    try {
+      const res = await fetch('/api/gemini/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task: 'dashboard_mapping', question: rawInputText, reportSummary: reportState })
+      });
+      const data = await res.json();
+      if (!res.ok || !data) {
+        showNotification(data?.error || 'Gagal mapping dashboard.');
+        return;
+      }
+      setMappingResult(data);
+      setIsMappingModalOpen(true);
+    } catch {
+      showNotification('Tidak dapat menghubungi server mapping.');
+    } finally {
+      setIsMapping(false);
+    }
+  };
+
+  const handleApplyDashboardMapping = (fields: any[], dynamicSections?: any[]) => {
+    const { applied, rejected, state } = applyDashboardMapping(reportState, fields);
+    setReportState(state);
+    setIsMappingModalOpen(false);
+    showNotification(`Mapping diterapkan: ${applied} field, ${rejected} ditolak.`);
+  };
+
+  const handleRejectMapping = () => {
+    setIsMappingModalOpen(false);
+    setMappingResult(null);
+    showNotification('Mapping ditolak.');
+  };
 
   // 2b. Konstanta pipeline (dipakai handler async di atas)
   const MAX_INPUT_LENGTH = 100000; // oversized-input guard (security audit #35)
@@ -632,6 +675,15 @@ export function App() {
               <span>{isGenerating ? 'MEMPROSES…' : 'GENERATE DASHBOARD'}</span>
             </button>
 
+            <button
+              onClick={handleAnalyzeAndMapToDashboard}
+              disabled={isMapping || !rawInputText.trim()}
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs rounded-lg shadow-md flex items-center space-x-2 transition"
+            >
+              {isMapping ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              <span>{isMapping ? 'MAPPING…' : 'ANALYZE & MAP TO DASHBOARD (GEMINI)'}</span>
+            </button>
+
           </div>
         </section>
 
@@ -889,6 +941,14 @@ export function App() {
           reportState={reportState}
         />
       </React.Suspense>
+
+      <DashboardMappingReviewModal
+        isOpen={isMappingModalOpen}
+        onClose={() => setIsMappingModalOpen(false)}
+        result={mappingResult}
+        onApply={handleApplyDashboardMapping}
+        onReject={handleRejectMapping}
+      />
 
     </div>
   );

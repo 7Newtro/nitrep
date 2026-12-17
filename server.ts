@@ -24,7 +24,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import {
   initGeminiServer, isGeminiReady, isOperationalInput, NON_OPERATIONAL_REPLY,
-  semanticInterpret, extractFacts, chatAnswer
+  semanticInterpret, extractFacts, chatAnswer, geminiDashboardMap
 } from './server/gemini';
 import {
   initOpenRouterServer, isOpenRouterReady, getOpenRouterStatus, isOpenRouterOperationalInput,
@@ -188,6 +188,25 @@ app.post('/api/gemini/chat', aiGlobalRateLimit, aiEndpointRateLimit, async (req:
  * JSON terstruktur dari segmen AMBIGU yang kegagalan parser deterministik.
  * Client mem-validasi ulang (aiFactToCanonicalSentence → parser deterministik).
  */
+app.post('/api/gemini/analyze', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
+  const { question, reportSummary, task } = req.body || {};
+  if (task !== 'dashboard_mapping') {
+    return res.status(400).json({ error: 'Task tidak didukung.' });
+  }
+  const text = typeof question === 'string' ? question : (typeof reportSummary === 'string' ? reportSummary : '');
+  if (!text || typeof text !== 'string') return res.status(400).json({ error: 'Parameter text wajib disertakan.' });
+  if (shouldBlockRequest(text)) {
+    return res.status(403).json({ error: getPublicIdentityReply(), blocked: true, identity: PUBLIC_AI_IDENTITY });
+  }
+  if (!isGeminiReady()) {
+    return res.status(503).json({ error: 'Gemini tidak terkonfigurasi/aktif.', identity: PUBLIC_AI_IDENTITY });
+  }
+  const result = await geminiDashboardMap(text);
+  if (!result.ok) return res.status(502).json({ error: result.reason, identity: PUBLIC_AI_IDENTITY });
+  return res.json({ ...result, identity: PUBLIC_AI_IDENTITY });
+});
+
 app.post('/api/gemini/extract', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
   if (!(await gate(req, res))) return;
 
