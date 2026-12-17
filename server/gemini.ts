@@ -573,5 +573,5 @@ export async function chatAnswer(question: string, reportSummary: unknown): Prom
       await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
     }
   }
-  return { ok: false, reason: describeError(lastErr) };
+  return { ok: false, reason: 'Gemini API error' };
 }
