@@ -177,7 +177,8 @@ app.post('/api/gemini/chat', aiGlobalRateLimit, aiEndpointRateLimit, async (req:
   const fallbackAnswer = generateGroundedAnswer(question, reportSummary);
   return res.json({
     reply: fallbackAnswer,
-    isAiGenerated: false
+    isAiGenerated: false,
+    reason: (result as any).reason
   });
 });
 
