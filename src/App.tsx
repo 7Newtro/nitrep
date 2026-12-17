@@ -217,6 +217,7 @@ export function App() {
       setPipelineStage(PIPELINE_READY_STAGE);
       showNotification('Dashboard berhasil digenerate dari input JSON!');
       persistKnowledgeExample(rawInputText, jsonState);
+      void runGeminiMapping();
       setTimeout(() => setPipelineStage(prev => (prev === PIPELINE_READY_STAGE ? 0 : prev)), 1400);
       return;
     }
@@ -250,6 +251,7 @@ export function App() {
       setReportState(applyManualEdits(parsed));
       setSessionContext(parsed.requiresContext?.length ? sessionContext : {});
       persistKnowledgeExample(rawInputText, parsed);
+      void runGeminiMapping();
       setPipelineStage(PIPELINE_READY_STAGE); // [9] Ready.
       showNotification(
         mergeBase
@@ -286,11 +288,11 @@ export function App() {
   };
 
 
-  const handleAnalyzeAndMapToDashboard = async () => {
-    if (!rawInputText.trim()) {
-      showNotification('Input laporan kosong.');
-      return;
-    }
+  // Gemini assist terintegrasi ke Generate Dashboard: setelah parsing selesai,
+  // Gemini mencoba membantu menempatkan field yang sulit/berubah. Best-effort,
+  // gagal/kuota habis tidak mengganggu dashboard hasil parsing.
+  const runGeminiMapping = async () => {
+    if (!rawInputText.trim()) return;
     setIsMapping(true);
     try {
       const res = await fetch('/api/gemini/analyze', {
@@ -299,14 +301,12 @@ export function App() {
         body: JSON.stringify({ task: 'dashboard_mapping', question: rawInputText, reportSummary: reportState })
       });
       const data = await res.json();
-      if (!res.ok || !data) {
-        showNotification(data?.error || 'Gagal mapping dashboard.');
-        return;
+      if (res.ok && data && !data.error) {
+        setMappingResult(data);
+        setIsMappingModalOpen(true);
       }
-      setMappingResult(data);
-      setIsMappingModalOpen(true);
     } catch {
-      showNotification('Tidak dapat menghubungi server mapping.');
+      // Best-effort: jangan ganggu dashboard hasil parsing.
     } finally {
       setIsMapping(false);
     }
@@ -668,20 +668,11 @@ export function App() {
 
             <button
               onClick={handleGenerateDashboard}
-              disabled={isGenerating}
+              disabled={isGenerating || isMapping}
               className="px-6 py-2.5 bg-[#0f4c81] hover:bg-[#0c3c66] disabled:opacity-60 disabled:cursor-wait text-white font-extrabold text-xs rounded-lg shadow-md flex items-center space-x-2 transition"
             >
-              {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
-              <span>{isGenerating ? 'MEMPROSES…' : 'GENERATE DASHBOARD'}</span>
-            </button>
-
-            <button
-              onClick={handleAnalyzeAndMapToDashboard}
-              disabled={isMapping || !rawInputText.trim()}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold text-xs rounded-lg shadow-md flex items-center space-x-2 transition"
-            >
-              {isMapping ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-              <span>{isMapping ? 'MAPPING…' : 'ANALYZE & MAP TO DASHBOARD (GEMINI)'}</span>
+              {isGenerating || isMapping ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
+              <span>{isGenerating ? 'MEMPROSES…' : isMapping ? 'MAPPING…' : 'GENERATE DASHBOARD'}</span>
             </button>
 
           </div>
