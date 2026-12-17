@@ -1619,6 +1619,9 @@ export function parseRawOperationalReport(
   if (isTemplateNextFocus) {
     const semanticFocus = deriveSemanticNextFocus(text);
     if (semanticFocus.length) state.nextFocus = semanticFocus;
+    else if (!isMergeMode && state.conclusion.length > 0 && !state.conclusion[0].includes('Belum ada laporan') && !state.conclusion[0].includes('NO STRUCTURED DATA')) {
+      state.nextFocus = ['Tidak ada fokus tindak lanjut eksplisit dalam laporan.'];
+    }
   }
 
   // [7] BUILDING DASHBOARD — proyeksi semantic state -> section visibility
