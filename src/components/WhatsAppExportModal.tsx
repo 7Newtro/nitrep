@@ -174,7 +174,7 @@ export const WhatsAppExportModal: React.FC<WhatsAppExportModalProps> = ({
       id: 'part-optical',
       partNumber: partCounter++,
       title: 'Optical Power Telemetry',
-      description: 'Grafik dan tabel level daya optik SEA-US, IGG, dan DWDM 6500 PNK-MDO',
+      description: 'Grafik dan tabel level daya optik SEA-US, IGG, dan DWDM CIENA6500 PNK-MDO',
       renderContent: () => (
         <div className="space-y-4">
           <div className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
@@ -222,7 +222,7 @@ export const WhatsAppExportModal: React.FC<WhatsAppExportModalProps> = ({
 
               {/* DWDM 6500 */}
               <div className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-xs">
-                <div className="bg-[#0284c7] text-white px-2.5 py-1 text-[11px] font-bold uppercase">DWDM 6500 PNK-MDO</div>
+                <div className="bg-[#0284c7] text-white px-2.5 py-1 text-[11px] font-bold uppercase">DWDM CIENA6500 PNK-MDO</div>
                 <table className="w-full text-[10px] text-left">
                   <thead className="bg-sky-50 font-bold text-slate-700">
                     <tr><th className="p-1.5">Arah</th><th className="p-1.5 text-center">RX</th><th className="p-1.5 text-center">TX</th><th className="p-1.5 text-center">Sts</th></tr>

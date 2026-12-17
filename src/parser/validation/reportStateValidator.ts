@@ -50,6 +50,7 @@ export function sanitizeReportState(input: unknown): CanonicalReportState {
     if (!cleaned.metadata) cleaned.metadata = createEmptyReportState().metadata;
     if (!cleaned.executiveSummary) cleaned.executiveSummary = createEmptyReportState().executiveSummary;
     if (!cleaned.optical) cleaned.optical = createEmptyReportState().optical;
+    if (!Array.isArray(cleaned.optical.nokiaChannels)) cleaned.optical.nokiaChannels = createEmptyReportState().optical.nokiaChannels;
     if (!cleaned.pfe) cleaned.pfe = createEmptyReportState().pfe;
     if (!Array.isArray(cleaned.siteCondition)) cleaned.siteCondition = createEmptyReportState().siteCondition;
     if (!Array.isArray(cleaned.bbmGenset)) cleaned.bbmGenset = createEmptyReportState().bbmGenset;

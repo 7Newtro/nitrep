@@ -525,7 +525,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
         </div>
 
         {/* 7 Status Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
           
           {/* 1. SEA-US */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
@@ -549,12 +549,22 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
 
           {/* 3. DWDM 6500 */}
           <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
-            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">DWDM 6500 PNK - MDO</span>
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">DWDM CIENA6500 PNK-MDO</span>
             {renderStatusBadge(executiveSummary.dwdmStatus, 'executiveSummary.dwdmStatus')}
             {renderStatusLabel(executiveSummary.dwdmStatus)}
             <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
               {/* V2.1: tanpa fallback klaim — catatan hanya dari data input (Master #16). */}
               <EditableSpan value={executiveSummary.dwdmNote} path="executiveSummary.dwdmNote" />
+            </span>
+          </div>
+
+          {/* 3b. DWDM NOKIA MDO-MAMI */}
+          <div className="bg-white text-slate-900 rounded-lg p-2.5 flex flex-col items-center text-center shadow-xs">
+            <span className="text-[11px] font-bold text-slate-700 uppercase mb-1 min-h-[28px] flex items-center justify-center leading-tight text-center">DWDM NOKIA MDO-MAMI</span>
+            {renderStatusBadge(executiveSummary.nokiaStatus ?? 'NO_DATA', 'executiveSummary.nokiaStatus')}
+            {renderStatusLabel(executiveSummary.nokiaStatus ?? 'NO_DATA')}
+            <span className="text-[10px] text-slate-500 mt-1 leading-snug line-clamp-3">
+              <EditableSpan value={executiveSummary.nokiaNote ?? 'Menunggu input laporan'} path="executiveSummary.nokiaNote" />
             </span>
           </div>
 
@@ -756,7 +766,7 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
 
               {/* DWDM 6500 (RX) Bars — threshold-driven, axis dBm linear */}
               <div className="bg-slate-50/80 p-3 rounded-lg border border-slate-200">
-                <span className="text-xs font-extrabold text-[#0f4c81] mb-3 block text-center">DWDM 6500 (RX)</span>
+                <span className="text-xs font-extrabold text-[#0f4c81] mb-3 block text-center">DWDM CIENA6500 (RX)</span>
                 <div className="relative h-32 border-l-2 border-b-2 border-slate-300">
                   <div
                     className="absolute left-0 right-0 bg-sky-100/50 border-y border-dashed border-sky-300 pointer-events-none"
@@ -792,6 +802,54 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                 </div>
                 <div className="flex items-start justify-around gap-1 px-1 mt-1 min-h-[26px]">
                   {optical.dwdmChannels.map(ch => {
+                    const [from, to] = ch.direction.split('->').map(s => s.trim());
+                    return (
+                      <span key={ch.id} className="flex-1 min-w-0 text-[10px] font-bold text-slate-600 text-center leading-tight" title={ch.direction}>
+                        <span className="block">{from}→</span>
+                        <span className="block text-slate-500">{to}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* DWDM NOKIA MDO-MAMI (RX) Bars */}
+              <div className="bg-slate-50/80 p-3 rounded-lg border border-slate-200">
+                <span className="text-xs font-extrabold text-[#0f4c81] mb-3 block text-center">DWDM NOKIA MDO-MAMI (RX)</span>
+                <div className="relative h-32 border-l-2 border-b-2 border-slate-300">
+                  <div
+                    className="absolute left-0 right-0 bg-sky-100/50 border-y border-dashed border-sky-300 pointer-events-none"
+                    style={{ bottom: `${dbmToPct(wLoRX)}%`, height: `${dbmToPct(wHiRX) - dbmToPct(wLoRX)}%` }}
+                  />
+                  {rxRule.critical.min !== null && (
+                    <div className="absolute left-0 right-0 border-b border-dashed border-rose-500" style={{ bottom: `${dbmToPct(rxRule.critical.min)}%` }} />
+                  )}
+                  {rxRule.critical.max !== null && (
+                    <div className="absolute left-0 right-0 border-b border-dashed border-rose-500" style={{ bottom: `${dbmToPct(rxRule.critical.max)}%` }} />
+                  )}
+                  <div className="absolute inset-0 flex items-end justify-around gap-1 px-1">
+                    {(optical.nokiaChannels || []).map(ch => {
+                      const st = opticalStatusOf('RX_POWER', ch.rxPower);
+                      return (
+                        <div key={ch.id} className="flex flex-col items-center justify-end h-full flex-1 min-w-0">
+                          <span className={`text-[10px] font-mono font-bold mb-0.5 ${valueColorClass(st)}`}>
+                            {ch.rxPower !== null ? `${ch.rxPower > 0 ? '+' : ''}${ch.rxPower}` : '—'}
+                          </span>
+                          <div
+                            className={`w-3.5 sm:w-5 rounded-t-xs transition-all duration-300 ${barColorClass(st)}`}
+                            style={{ height: ch.rxPower !== null ? `${Math.max(3, dbmToPct(ch.rxPower))}%` : '3%' }}
+                            title={ch.rxPower !== null ? `RX ${ch.rxPower} dBm — ${st === 'OK' ? 'NORMAL' : st === 'WATCH' ? 'WATCH' : 'ALERT'}` : 'NO DATA'}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5 pl-1">
+                  <span>{axisMin}</span><span>dBm</span><span>{axisMax}</span>
+                </div>
+                <div className="flex items-start justify-around gap-1 px-1 mt-1 min-h-[26px]">
+                  {(optical.nokiaChannels || []).map(ch => {
                     const [from, to] = ch.direction.split('->').map(s => s.trim());
                     return (
                       <span key={ch.id} className="flex-1 min-w-0 text-[10px] font-bold text-slate-600 text-center leading-tight" title={ch.direction}>
@@ -918,10 +976,10 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
             </table>
           </div>
 
-          {/* Table 3: DWDM 6500 PNK - MDO */}
+          {/* Table 3: DWDM CIENA6500 PNK-MDO */}
           <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
             <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center space-x-1.5`}>
-              <span>DWDM 6500 PNK - MDO</span>
+              <span>DWDM CIENA6500 PNK-MDO</span>
             </div>
             <table className="w-full text-xs text-left">
               <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
@@ -996,6 +1054,90 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
                       })()}
                     </td>
                     <td className="py-1.5 px-2 text-center">{renderStatusBadge(ch.status, `optical.dwdmChannels.${idx + 2}.status`)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Table 4: DWDM NOKIA MDO-MAMI */}
+          <div className="border border-slate-200 rounded-lg overflow-hidden shadow-xs bg-white">
+            <div className={`${tableHeaderBg} px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide flex items-center space-x-1.5`}>
+              <span>DWDM NOKIA MDO-MAMI</span>
+            </div>
+            <table className="w-full text-xs text-left">
+              <thead className={`${tableSubHeaderBg} font-bold text-[11px]`}>
+                <tr>
+                  <th className="py-1.5 px-2">Arah</th>
+                  <th className="py-1.5 px-2 text-right">RX (dBm)</th>
+                  <th className="py-1.5 px-2 text-right">TX (dBm)</th>
+                  <th
+                    className="py-1.5 px-2 text-right"
+                    title={`Span loss = TX − RX (dB). Normal ≤ ${spanLossRule.warning.max ?? '−'} dB, critical > ${spanLossRule.critical.max ?? '−'} dB. Rujukan: ${spanLossRule.referenceName}`}
+                  >
+                    Span Loss (dB)
+                  </th>
+                  <th className="py-1.5 px-2 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                <tr className="bg-slate-100 text-[10px] font-extrabold text-slate-600">
+                  <td colSpan={5} className="py-1 px-2">Line 1</td>
+                </tr>
+                {(optical.nokiaChannels || []).slice(0, 2).map((ch, idx) => (
+                  <tr key={ch.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
+                    <td className="py-1.5 px-2 font-bold text-slate-800">{ch.direction}</td>
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <EditableSpan 
+                        value={ch.rxPower}
+                        path={`optical.nokiaChannels.${idx}.rxPower`}
+                        numeric
+                      />
+                    </td>
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <EditableSpan 
+                        value={ch.txPower}
+                        path={`optical.nokiaChannels.${idx}.txPower`}
+                        numeric
+                      />
+                    </td>
+                    <td className={`py-1.5 px-2 text-right font-mono font-bold tabular-nums ${spanLossClass(computeSpanLossDb(ch.txPower, ch.rxPower))}`}>
+                      {(() => {
+                        const loss = computeSpanLossDb(ch.txPower, ch.rxPower);
+                        return <span title={spanLossTitle(loss)}>{loss !== null ? loss.toFixed(2) : '—'}</span>;
+                      })()}
+                    </td>
+                    <td className="py-1.5 px-2 text-center">{renderStatusBadge(ch.status, `optical.nokiaChannels.${idx}.status`)}</td>
+                  </tr>
+                ))}
+
+                <tr className="bg-slate-100 text-[10px] font-extrabold text-slate-600">
+                  <td colSpan={5} className="py-1 px-2">Line 2</td>
+                </tr>
+                {(optical.nokiaChannels || []).slice(2, 4).map((ch, idx) => (
+                  <tr key={ch.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
+                    <td className="py-1.5 px-2 font-bold text-slate-800">{ch.direction}</td>
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <EditableSpan 
+                        value={ch.rxPower}
+                        path={`optical.nokiaChannels.${idx + 2}.rxPower`}
+                        numeric
+                      />
+                    </td>
+                    <td className="py-1.5 px-2 text-right font-mono font-bold text-slate-900 tabular-nums">
+                      <EditableSpan 
+                        value={ch.txPower}
+                        path={`optical.nokiaChannels.${idx + 2}.txPower`}
+                        numeric
+                      />
+                    </td>
+                    <td className={`py-1.5 px-2 text-right font-mono font-bold tabular-nums ${spanLossClass(computeSpanLossDb(ch.txPower, ch.rxPower))}`}>
+                      {(() => {
+                        const loss = computeSpanLossDb(ch.txPower, ch.rxPower);
+                        return <span title={spanLossTitle(loss)}>{loss !== null ? loss.toFixed(2) : '—'}</span>;
+                      })()}
+                    </td>
+                    <td className="py-1.5 px-2 text-center">{renderStatusBadge(ch.status, `optical.nokiaChannels.${idx + 2}.status`)}</td>
                   </tr>
                 ))}
               </tbody>

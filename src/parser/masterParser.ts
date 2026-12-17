@@ -299,6 +299,48 @@ function extractDwdmChannels(text: string): DwdmChannelItem[] {
   return channels;
 }
 
+function extractNokiaChannels(text: string): DwdmChannelItem[] {
+  const channels: DwdmChannelItem[] = [
+    { id: 'nokia-1', direction: 'MDO -> MAMI', lineGroup: 'Line 1 (Working)', rxPower: null, txPower: null, status: 'NO_DATA' },
+    { id: 'nokia-2', direction: 'MAMI -> MDO', lineGroup: 'Line 1 (Working)', rxPower: null, txPower: null, status: 'NO_DATA' },
+    { id: 'nokia-3', direction: 'MDO -> MAMI', lineGroup: 'Line 2 (Standby)', rxPower: null, txPower: null, status: 'NO_DATA' },
+    { id: 'nokia-4', direction: 'MAMI -> MDO', lineGroup: 'Line 2 (Standby)', rxPower: null, txPower: null, status: 'NO_DATA' }
+  ];
+
+  let currentGroup: 'Line 1 (Working)' | 'Line 2 (Standby)' = 'Line 1 (Working)';
+  let pendingDir: 'MDO -> MAMI' | 'MAMI -> MDO' | null = null;
+  const lines = text.split('\n');
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li].trim();
+    if (/line\s*1/i.test(line) && !/line\s*2/i.test(line)) { currentGroup = 'Line 1 (Working)'; pendingDir = null; continue; }
+    if (/line\s*2/i.test(line)) { currentGroup = 'Line 2 (Standby)'; pendingDir = null; continue; }
+
+    const mdoIdx = line.search(/\bMDO\b/i);
+    const mamiIdx = line.search(/\bMAMI\b/i);
+    if (mdoIdx !== -1 && mamiIdx !== -1 && !/RX|TX/i.test(line)) {
+      pendingDir = mdoIdx < mamiIdx ? 'MDO -> MAMI' : 'MAMI -> MDO';
+      continue;
+    }
+
+    const vals = extractTxRxFromLine(line);
+    if (!vals) continue;
+    let direction: string | null = null;
+    if (mdoIdx !== -1 && mamiIdx !== -1) {
+      direction = mdoIdx < mamiIdx ? 'MDO -> MAMI' : 'MAMI -> MDO';
+    } else if (pendingDir) {
+      direction = pendingDir;
+    }
+    if (!direction) continue;
+    const ch = channels.find(c => c.lineGroup === currentGroup && c.direction === direction);
+    if (ch) {
+      if (vals.rx !== null) ch.rxPower = vals.rx;
+      if (vals.tx !== null) ch.txPower = vals.tx;
+      ch.status = dwdmSpanLossStatus(ch.txPower, ch.rxPower);
+    }
+  }
+  return channels;
+}
+
 // -------------------------------------------------------------
 // Ekstraksi PFE
 // -------------------------------------------------------------
@@ -1246,6 +1288,7 @@ function computeExecutiveSummary(state: CanonicalReportState, faultDetected: boo
   const hasSeaUsData = state.optical.seaUsChannels.some(c => c.txPower !== null || c.rxPower !== null);
   const hasIggData = state.optical.iggChannels.some(c => c.txPower !== null || c.rxPower !== null);
   const hasDwdmData = state.optical.dwdmChannels.some(c => c.txPower !== null || c.rxPower !== null);
+  const hasNokiaData = (state.optical.nokiaChannels || []).some(c => c.txPower !== null || c.rxPower !== null);
   const hasPfeSeaUs = state.pfe.seaUsTotal.currentMa !== null || state.pfe.seaUsConverters.some(c => c.currentMa !== null);
   const hasBifrost = (
     [state.pfe.bifrost.outputVoltage, state.pfe.bifrost.outputCurrent, state.pfe.bifrost.puCurrent, state.pfe.bifrost.batteryVoltage] as Array<{ pu1: number | null; pu2: number | null }>
@@ -1260,6 +1303,7 @@ function computeExecutiveSummary(state: CanonicalReportState, faultDetected: boo
   const seaUsChannelStatus = worstOf(state.optical.seaUsChannels.map(c => c.status));
   const iggChannelStatus = worstOf(state.optical.iggChannels.map(c => c.status));
   const dwdmChannelStatus = worstOf(state.optical.dwdmChannels.map(c => c.status));
+  const nokiaChannelStatus = worstOf((state.optical.nokiaChannels || []).map(c => c.status));
 
   state.executiveSummary.seaUsStatus = faultDetected
     ? 'MONITORING'
@@ -1275,6 +1319,11 @@ function computeExecutiveSummary(state: CanonicalReportState, faultDetected: boo
 
   state.executiveSummary.dwdmStatus = summarize(hasDwdmData, dwdmChannelStatus === 'NO_DATA' ? 'NORMAL' : dwdmChannelStatus);
   state.executiveSummary.dwdmNote = hasDwdmData ? 'Line 1 & Line 2 sesuai input' : '—';
+
+  if (state.executiveSummary.nokiaStatus !== undefined || hasNokiaData) {
+    state.executiveSummary.nokiaStatus = summarize(hasNokiaData, nokiaChannelStatus === 'NO_DATA' ? 'NORMAL' : nokiaChannelStatus);
+    state.executiveSummary.nokiaNote = hasNokiaData ? 'Line 1 & Line 2 sesuai input' : '—';
+  }
 
   state.executiveSummary.pfeSeaUsStatus = faultDetected && hasPfeSeaUs
     ? 'MONITORING'
@@ -1429,7 +1478,7 @@ export function parseRawOperationalReport(
   onProgress?.(5, 'Validating observations...');
 
   // 6. OPTICAL — hanya dari teks; regex gagal = tetap NO_DATA (tanpa default!)
-  const hasOpticalEvidence = /sea\s*[-–—]?\s*us|igg|fp1000|fp2000|fp3000|dwdm|davao|guam|pnk/i.test(text);
+  const hasOpticalEvidence = /sea\s*[-–—]?\s*us|igg|fp1000|fp2000|fp3000|dwdm|nokia|davao|guam|pnk|mami/i.test(text);
   if (hasOpticalEvidence) {
     const seaUs = extractSeaUsChannels(text);
     state.optical.seaUsChannels = state.optical.seaUsChannels.map(ch => {
@@ -1454,6 +1503,18 @@ export function parseRawOperationalReport(
         ? { ...ch, txPower: parsed.txPower, rxPower: parsed.rxPower, status: parsed.status }
         : ch;
     });
+
+    if (/nokia|mami/i.test(text)) {
+      const nokia = extractNokiaChannels(text);
+      if (state.optical.nokiaChannels) {
+        state.optical.nokiaChannels = state.optical.nokiaChannels.map(ch => {
+          const parsed = nokia.find(p => p.id === ch.id);
+          return parsed && (parsed.txPower !== null || parsed.rxPower !== null)
+            ? { ...ch, txPower: parsed.txPower, rxPower: parsed.rxPower, status: parsed.status }
+            : ch;
+        });
+      }
+    }
   }
 
   // 7. PFE

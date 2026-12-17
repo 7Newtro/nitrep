@@ -180,13 +180,13 @@ function syncByPath(rawText: string, path: string, oldValue: RawSyncValue, newVa
   }
 
   // optical channels
-  const optMatch = path.match(/^optical\.(seaUs|igg|dwdm)Channels\.(\d+)\.(txPower|rxPower)$/);
+  const optMatch = path.match(/^optical\.(seaUs|igg|dwdm|nokia)Channels\.(\d+)\.(txPower|rxPower)$/);
   if (optMatch) {
     const sec = optMatch[1];
     const idx = parseInt(optMatch[2], 10);
     const field = optMatch[3];
-    const secName = sec === 'seaUs' ? 'SEA' : sec === 'igg' ? 'IGG' : 'DWDM';
-    const startRe = sec === 'seaUs' ? /SEA.?US/i : sec === 'igg' ? /IGG/i : /DWDM/i;
+    const secName = sec === 'seaUs' ? 'SEA' : sec === 'igg' ? 'IGG' : sec === 'nokia' ? 'NOKIA' : 'DWDM';
+    const startRe = sec === 'seaUs' ? /SEA.?US/i : sec === 'igg' ? /IGG/i : sec === 'nokia' ? /NOKIA|MAMI/i : /DWDM/i;
     const endRes = [/PFE/i, /A\.\s*Lokasi/i, /BBM/i, /^={3,}$/];
     const { start, end } = sectionBounds(lines, startRe, endRes);
     const tokenRe = field === 'txPower' ? /\*\s*TX\s*:/i : /\*\s*RX\s*:/i;

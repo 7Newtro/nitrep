@@ -368,6 +368,8 @@ export interface CanonicalReportState {
     iggNote: string;
     dwdmStatus: MeasurementStatus;
     dwdmNote: string;
+    nokiaStatus?: MeasurementStatus;
+    nokiaNote?: string;
     pfeSeaUsStatus: MeasurementStatus;
     pfeSeaUsNote: string;
     pfeBifrostStatus: MeasurementStatus;
@@ -381,6 +383,7 @@ export interface CanonicalReportState {
     seaUsChannels: OpticalChannelItem[];
     iggChannels: OpticalChannelItem[];
     dwdmChannels: DwdmChannelItem[];
+    nokiaChannels?: DwdmChannelItem[];
   };
   pfe: {
     seaUsTotal: {
@@ -596,6 +599,8 @@ export function createEmptyReportState(): CanonicalReportState {
       iggNote: 'Menunggu input laporan',
       dwdmStatus: 'NO_DATA',
       dwdmNote: 'Menunggu input laporan',
+      nokiaStatus: 'NO_DATA',
+      nokiaNote: 'Menunggu input laporan',
       pfeSeaUsStatus: 'NO_DATA',
       pfeSeaUsNote: 'Menunggu input laporan',
       pfeBifrostStatus: 'NO_DATA',
@@ -625,6 +630,12 @@ export function createEmptyReportState(): CanonicalReportState {
         { id: 'dwdm-2', direction: 'PNK -> MDO', lineGroup: 'Line 1 (Working)', rxPower: null, txPower: null, status: 'NO_DATA' },
         { id: 'dwdm-3', direction: 'MDO -> PNK', lineGroup: 'Line 2 (Standby)', rxPower: null, txPower: null, status: 'NO_DATA' },
         { id: 'dwdm-4', direction: 'PNK -> MDO', lineGroup: 'Line 2 (Standby)', rxPower: null, txPower: null, status: 'NO_DATA' }
+      ],
+      nokiaChannels: [
+        { id: 'nokia-1', direction: 'MDO -> MAMI', lineGroup: 'Line 1 (Working)', rxPower: null, txPower: null, status: 'NO_DATA' },
+        { id: 'nokia-2', direction: 'MAMI -> MDO', lineGroup: 'Line 1 (Working)', rxPower: null, txPower: null, status: 'NO_DATA' },
+        { id: 'nokia-3', direction: 'MDO -> MAMI', lineGroup: 'Line 2 (Standby)', rxPower: null, txPower: null, status: 'NO_DATA' },
+        { id: 'nokia-4', direction: 'MAMI -> MDO', lineGroup: 'Line 2 (Standby)', rxPower: null, txPower: null, status: 'NO_DATA' }
       ]
     },
     pfe: {

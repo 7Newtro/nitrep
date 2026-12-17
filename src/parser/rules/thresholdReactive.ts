@@ -96,6 +96,22 @@ export function recomputeThresholdStatuses(
     setStatus(`optical.dwdmChannels.${i}.status`, ch, status);
   });
 
+  (next.optical.nokiaChannels as DwdmChannelItem[] | undefined)?.forEach((ch, i) => {
+    if (ch.txPower === null || ch.rxPower === null) {
+      setStatus(`optical.nokiaChannels.${i}.status`, ch, 'NO_DATA');
+      return;
+    }
+    const rxRes = evaluateThresholdValue(ch.rxPower, { parameter: 'RX_POWER' });
+    const txRes = evaluateThresholdValue(ch.txPower, { parameter: 'TX_POWER' });
+    const loss = Math.round((ch.txPower - ch.rxPower) * 100) / 100;
+    const spanRes = evaluateThresholdValue(loss, { parameter: 'SPAN_LOSS' });
+    const rxExceed = !!rxRes && rxRes.status !== 'NORMAL';
+    const txExceed = !!txRes && txRes.status !== 'NORMAL';
+    const spanExceed = !!spanRes && spanRes.status !== 'NORMAL';
+    const status: MeasurementStatus = (rxExceed || txExceed) ? 'ALERT' : (spanExceed ? 'WATCH' : 'NORMAL');
+    setStatus(`optical.nokiaChannels.${i}.status`, ch, status);
+  });
+
   // PFE SEA-US — total & converter
   // PFE adalah constant-current; konvensi tanda arus berbeda antar perangkat
   // (total ditulis -1198.7, converter ditulis +1200). Threshold PFE_CURRENT

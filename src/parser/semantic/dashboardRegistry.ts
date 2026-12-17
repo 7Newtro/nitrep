@@ -29,7 +29,7 @@ export const DASHBOARD_SCHEMA: DashboardSchemaNode[] = [
   // -------------------------------------------------------------
   { section: 'OPTICAL', card: 'SEAUS_TABLE', equipment: ['sea-us', 'davao', 'guam'], metric: 'OPTICAL_POWER', visualization: 'table', label: 'SEA-US Optical Power' },
   { section: 'OPTICAL', card: 'IGG_TABLE', equipment: ['igg', 'fp1000', 'fp2000', 'fp3000'], metric: 'OPTICAL_POWER', visualization: 'table', label: 'IGG Optical Power' },
-  { section: 'OPTICAL', card: 'DWDM_TABLE', equipment: ['dwdm', 'pnk', 'mdo'], metric: 'OPTICAL_POWER', visualization: 'table', label: 'DWDM 6500 PNK-MDO' },
+  { section: 'OPTICAL', card: 'DWDM_TABLE', equipment: ['dwdm', 'pnk', 'mdo'], metric: 'OPTICAL_POWER', visualization: 'table', label: 'DWDM CIENA6500 PNK-MDO' },
 
   // -------------------------------------------------------------
   // CONVERSION (PFE)
