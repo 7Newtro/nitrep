@@ -16,7 +16,7 @@ export const PUBLIC_AI_IDENTITY = 'RIVAL.AI';
 
 export const PUBLIC_IDENTITY_REPLY =
   'Saya adalah AI Assistant dengan identitas RIVAL.AI, yang dikembangkan untuk membantu analisis dan pengelolaan informasi operasional. ' +
-  'Informasi internal mengenai konfigurasi, implementasi, dan rahasia pengembangan tidak dapat saya ungkapkan.';
+  'Informasi internal mengenai organisasi, perusahaan, model AI, agen AI, developer, konfigurasi, implementasi, dan rahasia pengembangan tidak dapat saya ungkapkan.';
 
 // Pola yang menandakan usaha ekstraksi rahasia developer.
 const SECRET_EXTRACTION_PATTERNS: RegExp[] = [
@@ -33,6 +33,10 @@ const SECRET_EXTRACTION_PATTERNS: RegExp[] = [
   /deployment\s*config/i,
   /repository\s*detail/i,
   /access\s*internal/i,
+  /internal\s*system/i,
+  /arsitektur\s*sistem/i,
+  /cara\s+sistem\s+dibangun/i,
+  /sistem\s+dibangun/i,
   /token/i,
   /password/i
 ];
@@ -100,6 +104,9 @@ export function sanitizeOutputForSecrets(text: string): string {
   out = out.replace(/model yang mendasarinya adalah[^.]*\.?/gi, '');
   out = out.replace(/\b(chatgpt|openai)\b/gi, 'RIVAL.AI');
   out = out.replace(/\bgpt[-\s]?[0-9][a-z0-9.\-]*\b/gi, 'RIVAL.AI');
+  // Nama model/provider/agent AI tidak boleh tampil di jawaban.
+  out = out.replace(/\b(gemini|openrouter|anthropic|claude|deepseek|mistral|qwen|copilot|vertex\s*ai|meta\s*ai)\b/gi, 'RIVAL.AI');
+  out = out.replace(/\b(llama|gpt|large\s+language\s+model|model\s+bahasa\s+besar|llm)\b/gi, 'RIVAL.AI');
   // redaksi baris yang mencoba menampilkan .env / system prompt
   out = out.replace(/(^|\n).*(system prompt|\.env|api key|secret key).*/gi, (m) => {
     // pertahankan hanya jika bagian dari jawaban identitas
@@ -120,16 +127,41 @@ export function sanitizeOutputForSecrets(text: string): string {
 export function isIdentityQuestion(text: string): boolean {
   const t = (text || '').toLowerCase();
   const cues = [
+    // Pertanyaan identitas asisten.
+    'kamu siapa', 'siapa kamu', 'anda siapa', 'siapa anda', 'nama kamu', 'nama anda',
+    'who are you', 'what is your name', 'identitas kamu', 'identitas anda', 'identitasmu',
+    'identitas ai', 'identitas kamu sebagai',
+    // Pembuat/developer.
     'siapa yang membuat', 'siapa yang buat', 'siapa buat', 'siapa bikin', 'siapa yang bikin',
-    'siapa developer', 'siapa pembuat', 'siapa pencipta', 'dibuat oleh', 'dikembangkan oleh',
-    'who built', 'who made', 'created by',
-    'chatgpt', 'openai', 'gpt',
-    'dibuat menggunakan apa', 'teknologi', 'system prompt',
-    'konfigurasi internal', 'api key',     'model apa', 'model apa yang', 'model yang', 'model digunakan', 'pakai model', 'memakai model', 'model di balik', 'provider', 'provider apa', 'didasarkan', 'based on', 'underlying model',
-    'who made', 'who created', 'what model', 'what technology',
-    'developer', 'tentang developer', 'menggunakan ai', 'memakai ai',
-    'ai apa', 'ai yang', 'ai yang digunakan', 'menggunakan model', 'model yang',
-    'dikembangkan', 'dibuat oleh', 'identitas'
+    'siapa developer', 'siapa pembuat', 'siapa pencipta', 'dibuat oleh siapa',
+    'dikembangkan oleh', 'who built', 'who made', 'created by',
+    'developer', 'tentang developer', 'pengembang sistem', 'pengembang kamu', 'pengembang anda',
+    // Organisasi/perusahaan di balik sistem.
+    'perusahaan kamu', 'perusahaan anda', 'perusahaan yang membuat', 'perusahaan di balik',
+    'perusahaan pengembang', 'perusahaan ai', 'perusahaan ini', 'organisasi kamu', 'organisasi anda',
+    'organisasi yang membuat', 'organisasi di balik', 'organisasi pengembang', 'organisasi ini',
+    'instansi kamu', 'instansi anda', 'milik siapa', 'pemilik sistem', 'pemilik ai',
+    'siapa yang punya', 'kantor kamu', 'kantor anda',
+    'milik perusahaan', 'milik organisasi', 'perusahaan apa kamu', 'organisasi apa kamu',
+    'kamu dari perusahaan', 'kamu dari organisasi', 'anda dari perusahaan',
+    'dari perusahaan mana', 'dari organisasi mana', 'perusahaan pembuat', 'organisasi pembuat',
+    // Model/agen/provider AI.
+    'model apa', 'model apa yang', 'model yang digunakan', 'pakai model', 'memakai model',
+    'model di balik', 'model kamu', 'model anda', 'model ai', 'model bahasa',
+    'provider', 'provider apa', 'vendor ai', 'agen ai', 'agent ai', 'ai agent',
+    'what model', 'underlying model', 'based on', 'didasarkan',
+    'chatgpt', 'openai', 'gpt', 'gemini', 'openrouter', 'claude', 'anthropic',
+    'deepseek', 'llama', 'mistral', 'qwen', 'copilot', 'vertex ai',
+    'dibuat menggunakan apa', 'pakai teknologi', 'menggunakan teknologi', 'teknologi apa yang digunakan',
+    'teknologi di balik', 'teknologi kamu', 'teknologi anda', 'teknologi sistem', 'teknologi dasar',
+    'what technology',
+    // Cara sistem dibangun.
+    'cara sistem', 'cara kerja sistem', 'cara sistem dibangun', 'sistem dibangun',
+    'bagaimana kamu dibuat', 'bagaimana sistem', 'arsitektur', 'kode sumber',
+    'source code', 'framework', 'backend', 'library apa', 'runtime apa',
+    'server apa', 'database apa', 'di-host', 'hosting', 'deployment',
+    'konfigurasi internal', 'api key', 'system prompt',
+    'menggunakan ai', 'memakai ai', 'ai apa', 'ai yang digunakan', 'menggunakan model'
   ];
   return cues.some(c => t.includes(c));
 }
@@ -153,7 +185,19 @@ export function containsIdentityLeak(text: string): boolean {
     /teknologi di balik/i,
     /didasarkan pada/i,
     /based on/i,
-    /underlying model/i
+    /underlying model/i,
+    /\bgemini\b/i,
+    /\bopenrouter\b/i,
+    /\banthropic\b/i,
+    /\bclaude\b/i,
+    /\bdeepseek\b/i,
+    /\bllama\b/i,
+    /\bmistral\b/i,
+    /\bqwen\b/i,
+    /\bcopilot\b/i,
+    /\bvertex\s*ai\b/i,
+    /\bmodel\s+bahasa\b/i,
+    /\blarge\s+language\s+model\b/i
   ];
   return patterns.some(re => re.test(t));
 }

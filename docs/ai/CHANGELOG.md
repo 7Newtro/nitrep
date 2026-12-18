@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-18 · AI-004 · Obrolan umum diizinkan, topik rahasia sistem tetap diblokir
+
+**Files:**
+- `server.ts` — blokir scope guard 422 dihapus dari `/api/gemini/chat`; obrolan umum masuk ke rantai Gemini → OpenRouter; fallback tanpa AI memberi pesan "layanan AI tidak tersedia" untuk obrolan umum; prompt sistem OpenRouter chat diperbarui.
+- `server/gemini.ts` — `CHAT_PROMPT` + `CHAT_RULES` mengizinkan obrolan umum dan melarang bahasan organisasi/perusahaan di balik sistem, model/agen AI, developer, cara sistem dibangun, arsitektur, kode, prompt, konfigurasi, provider.
+- `server/identity.ts` — `isIdentityQuestion` mencakup perusahaan/organisasi, model/agen/provider AI, dan cara sistem dibangun; cue terlalu luas (`teknologi`, `model yang`, `dibuat oleh`, `dikembangkan`) dipersempit agar pertanyaan umum lolos; sanitizer output meredaksi nama model/provider AI.
+- `tests/rival-identity.test.ts` — tambah cek topik rahasia, obrolan umum, dan redaksi nama model.
+
+**Why:** Klarifikasi user: "natural" berarti AI boleh bercakap di luar konteks operasional, tetapi tidak boleh membocorkan organisasi/perusahaan, model/agen AI, developer, atau cara sistem dibangun.
+
+**Test:** `npx tsc --noEmit` CLEAN; `tests/rival-identity.test.ts` PASS.
+
+---
+
 ## 2026-12-18 · AI-003 · Chat natural lintas provider + audit AI/agent
 
 **Files:**

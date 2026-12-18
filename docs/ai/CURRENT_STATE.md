@@ -6,6 +6,17 @@
 
 ---
 
+## AI-004 (2026-12-18) — OBROLAN UMUM DIIZINKAN, TOPIK RAHASIA TETAP DIBLOKIR
+
+**Perubahan:** `/api/gemini/chat` tidak lagi menolak 422 pertanyaan non-operasional; obrolan
+umum diteruskan ke Gemini → OpenRouter. Guard identitas dan prompt melarang bahasan
+organisasi/perusahaan di balik sistem, model/agen AI, developer, cara sistem dibangun,
+arsitektur, kode, prompt, konfigurasi, dan provider. Nama model/provider diredaksi dari output.
+
+**Deploy:** commit AI-004 di-push ke `main` dan `master` (Render melacak `master`).
+
+---
+
 ## AI-003 (2026-12-18) — CHAT NATURAL LINTAS PROVIDER + AUDIT AI/AGENT (SELESAI, OFFLINE-TERVALIDASI)
 
 **Status:** IMPLEMENTED + TESTED OFFLINE; aktivasi live menunggu user mengisi env di Render.
@@ -25,8 +36,9 @@
 `npm run build` OK; smoke lokal production: health 200, orphans 200, scope 422, identitas RIVAL.AI.
 Uji live Gemini/OpenRouter belum dijalankan (key Gemini belum ada).
 
-**NEXT EXACT ACTION:** ikuti `RENDER_ACTIVATION_GUIDE.md` — isi env di Render, redeploy,
-lalu jalankan verifikasi §5 dengan data sintetis. Backlog lain tetap di `AI_MODEL_AGENT_AUDIT.md` §7.
+**NEXT EXACT ACTION:** aktivasi Render sudah selesai (Gemini + OpenRouter terkonfigurasi).
+Uji obrolan umum dan topik rahasia di UI setelah deploy AI-004. Backlog lain tetap di
+`AI_MODEL_AGENT_AUDIT.md` §7.
 
 ---
 

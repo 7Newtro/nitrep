@@ -36,12 +36,19 @@ ok('normal → tidak block', !shouldBlockRequest('kebakaran CLS Kauditan'));
 console.log('# Identity question detection');
 ok('siapa developer terdeteksi', isIdentityQuestion('siapa developer AI ini?'));
 ok('operasional tidak terdeteksi', !isIdentityQuestion('suhu MMR 27 derajat'));
+ok('perusahaan di balik sistem terdeteksi', isIdentityQuestion('kamu milik perusahaan apa?'));
+ok('model AI terdeteksi', isIdentityQuestion('pakai model apa?'));
+ok('cara sistem dibangun terdeteksi', isIdentityQuestion('bagaimana sistem dibangun?'));
+ok('obrolan umum tidak terdeteksi', !isIdentityQuestion('halo apa kabar'));
+ok('pertanyaan umum teknologi tidak terdeteksi', !isIdentityQuestion('jelaskan teknologi 5G'));
+ok('resep tidak terdeteksi', !isIdentityQuestion('resep nasi goreng'));
 
 console.log('# Sanitasi output');
 process.env.OPENAI_API_KEY = 'sk-TESTSECRETVALUE1234567890';
 const out = sanitizeOutputForSecrets('hasil sk-TESTSECRETVALUE1234567890 dan system prompt rahasia');
 ok('secret dihapus', !out.includes('sk-TESTSECRETVALUE1234567890'));
 delete process.env.OPENAI_API_KEY;
+ok('nama model/provider dihapus', !/gemini|openrouter/i.test(sanitizeOutputForSecrets('Saya memakai Gemini dan OpenRouter.')));
 
 console.log('');
 console.log(`RESULT: ${pass} PASS / ${fail} FAIL`);
