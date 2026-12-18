@@ -108,9 +108,41 @@
      Array) → `uPoints` dianggap "not supplied" → titik trail tidak pernah
      dikirim ke GPU (meski fade benar, trail tetap tidak tampil).
 - **FIX:** listener `pointerover` (bubble) + `pointerInside = true` di
-  `updatePointer`; `pointData` = plain `new Array(MAX_POINTS*2).fill(0)`
+  `updatePointer`;   `pointData` = plain `new Array(MAX_POINTS*2).fill(0)`
   (GlowCursor.tsx).
 - **REGRESSION TEST:** `tests/glow-full-check.cjs` 5 PASS (render✓, idle
   fade✓, hidden saat .exporting✓, di luar node dashboard✓, JS errors none✓);
   9 suite 456 PASS; tsc clean.
 - **STATUS:** FIXED — TESTED.
+
+## BUG-011 · 2026-12-18 · Chat tidak fallback ke OpenRouter
+
+- **SYMPTOM:** Saat `GEMINI_API_KEY` kosong, AI Operational Analyst selalu menjawab dengan template deterministik walau `OPENROUTER_ENABLED=true` dan key OpenRouter ada.
+- **ROOT CAUSE:** `/api/gemini/chat` langsung memanggil `generateGroundedAnswer()` bila `!isGeminiReady()` dan tidak pernah mencoba OpenRouter.
+- **FIX:** Urutan chat Gemini → OpenRouter → deterministik lewat helper `runOpenRouterChat`; berlaku juga untuk `/api/openrouter/chat`.
+- **REGRESSION TEST:** `test:openrouter` 12 PASS, `test:ai-fallback` 45 PASS, `test:identity` 17 PASS; smoke lokal.
+- **STATUS:** FIXED — TESTED OFFLINE.
+
+## BUG-012 · 2026-12-18 · Riwayat percakapan hilang & pertanyaan lanjutan ditolak
+
+- **SYMPTOM:** Pertanyaan lanjutan seperti "kenapa?" ditolak 422; model tidak tahu konteks pertanyaan sebelumnya.
+- **ROOT CAUSE:** `AiAssistantDrawer` hanya mengirim `question` + `reportSummary`; server hanya memeriksa `isOperationalInput(question)`.
+- **FIX:** Kirim 8 turn terakhir sebagai `history`; server memvalidasi riwayat dan mengizinkan pertanyaan lanjutan bila riwayat operasional; `chatAnswer` memakai multi-turn `contents`.
+- **REGRESSION TEST:** tsc clean; smoke scope guard non-operasional tetap 422.
+- **STATUS:** FIXED — TESTED OFFLINE.
+
+## BUG-013 · 2026-12-18 · `/api/attachments/orphans` tertimpa route `:id`
+
+- **SYMPTOM:** `GET /api/attachments/orphans` mengembalikan 404 "Attachment not found".
+- **ROOT CAUSE:** Route `/api/attachments/:id` didaftarkan sebelum `/api/attachments/orphans`; Express mencocokkan `:id` lebih dulu.
+- **FIX:** Pindahkan route orphans sebelum route `:id`.
+- **REGRESSION TEST:** smoke lokal → 200 berisi `orphans`, `usedCount`, `total`.
+- **STATUS:** FIXED — TESTED.
+
+## BUG-014 · 2026-12-18 · Nama model/provider bocor di `/api/report/generate`
+
+- **SYMPTOM:** Respons report generator menyertakan field `model` (nama model/provider OpenRouter).
+- **ROOT CAUSE:** Endpoint mengembalikan `result.model` / `'deterministic'` dan `reason` error mentah.
+- **FIX:** Hapus `model` dan `reason` dari respons; error dicatat di log server; fallback tetap `isAiGenerated:false`.
+- **REGRESSION TEST:** tsc clean; build OK; `npm test` exit 0.
+- **STATUS:** FIXED — TESTED OFFLINE.

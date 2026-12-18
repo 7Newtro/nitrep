@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-18 · AI-003 · Chat natural lintas provider + audit AI/agent
+
+**Files:**
+- `server/gemini.ts` — `chatAnswer` menerima `history` (multi-turn), memakai `systemInstruction`, prompt natural, batas output chat 1024 token, ekspor `ChatHistoryTurn`.
+- `server/openrouter.ts` — default `OPENROUTER_MAX_OUTPUT_TOKENS` 400 → 1024.
+- `server.ts` — helper `parseChatHistory`, `historyHasOperationalContext`, `cleanChatReply`, `runOpenRouterChat`, `runDashboardMapping`; `/api/gemini/chat` kini Gemini → OpenRouter → deterministik; scope guard mengizinkan pertanyaan lanjutan berkonteks; mapping Gemini/OpenRouter saling fallback; balasan Gemini dicatat ke knowledge/contribution registry; `/api/attachments/orphans` dipindah sebelum `/:id`; `/api/report/generate` tidak mengirim `model`/`reason` ke klien.
+- `server/knowledgeRetention.ts`, `server/aiBrain.ts` — provenance source menerima `'gemini'`.
+- `src/components/AiAssistantDrawer.tsx` — mengirim 8 turn riwayat percakapan.
+- `docs/ai/AI_MODEL_AGENT_AUDIT.md` (**BARU**), `docs/ai/RENDER_ACTIVATION_GUIDE.md` (**BARU**).
+- `.env.example` — catatan fallback & batas output chat.
+
+**Changed:** Chat tidak lagi terkunci pada template deterministik saat Gemini mati; OpenRouter dipakai otomatis sebagai fallback. Pertanyaan lanjutan dipahami lewat riwayat. Mapping dashboard punya fallback lintas provider. Nama model/provider tidak bocor di respons report.
+
+**Why:** Laporan user: AI Operational Analyst lambat dan jawaban tidak natural; permintaan menyiapkan aktivasi Gemini + OpenRouter di Render tanpa mengubah arsitektur yang disepakati.
+
+**Test:** `npx tsc --noEmit` CLEAN; `npm test` exit 0 (23 suite, 0 FAIL); `npm run build` OK; smoke produksi lokal: health 200, orphans 200, scope non-operasional 422, identitas RIVAL.AI. Uji live provider tidak dijalankan.
+
+---
+
 ## 2026-12-12 · AUTONOMOUS QA ITERATION 1 · Robustness RAW REPORT INPUT + semantic fixes
 
 **Files:**

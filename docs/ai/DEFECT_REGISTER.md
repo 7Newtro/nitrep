@@ -15,6 +15,22 @@
 - Pending/completed activity distinction not covered.
 - Fuzz harness not implemented.
 - sectionCoverage panel not visualized.
+## Audit 2026-12-18 — AI-003
+Fixed:
+- A-001 (P1): `/api/gemini/chat` tidak fallback ke OpenRouter saat Gemini mati/gagal → chat selalu template. Fixed: rantai Gemini → OpenRouter → deterministik.
+- A-002 (P1): riwayat chat tidak dikirim; pertanyaan lanjutan ditolak 422. Fixed: history 8 turn + scope guard berkonteks.
+- A-003 (P2): prompt chat kaku; batas output Gemini 512/OpenRouter 400 token. Fixed: prompt natural; batas chat 1024 token.
+- A-004 (P2): mapping dashboard tanpa fallback lintas provider. Fixed: `runDashboardMapping`.
+- A-005 (P2): `/api/report/generate` membocorkan nama model/provider. Fixed: field `model` & `reason` dihapus dari respons.
+- A-006 (P2): `/api/attachments/orphans` tertimpa `/:id`. Fixed: urutan route.
+- A-007 (P3): balasan Gemini tidak tercatat di knowledge/contribution registry. Fixed: provenance `'gemini'` + pencatatan.
+
+Outstanding (carried):
+- A-008 (P2): validasi leaf `destinationPath` belum allow-list.
+- A-009 (P2): `/api/gemini/extract` belum fallback OpenRouter.
+- A-010 (P2): sebagian endpoint knowledge belum lewat `gate()` Turnstile.
+- Deploy Render + aktivasi key live menunggu user (`RENDER_ACTIVATION_GUIDE.md`).
+
 ## Iteration 4 — Message Intelligence (2026-12-13)
 Fixed:
 - D-013 (P1): Free-form short messages (e.g. "pada line 2 ada pekerjaan penggalian") produced no fact and were dropped to unmatchedSegments. Fixed: added ACTIVITY FactKind + extractActivityFact; wired into extraction chain. Files: naturalLanguageExtractor.ts, semanticProvider.ts.

@@ -2,7 +2,31 @@
 
 > **File paling penting.** Baca ini untuk tahu apa yang harus dilakukan.
 > Update SETIAP akhir sesi dan SETIAP checkpoint milestone.
-> Terakhir diperbarui: **2026-12-14** (Pause & handover — identity guard loop + RIVAL.AI security)
+> Terakhir diperbarui: **2026-12-18** (AI-003 — chat natural lintas provider + audit AI/agent)
+
+---
+
+## AI-003 (2026-12-18) — CHAT NATURAL LINTAS PROVIDER + AUDIT AI/AGENT (SELESAI, OFFLINE-TERVALIDASI)
+
+**Status:** IMPLEMENTED + TESTED OFFLINE; aktivasi live menunggu user mengisi env di Render.
+
+**Perubahan:**
+- `/api/gemini/chat`: urutan Gemini → OpenRouter → deterministik; riwayat 8 turn; pertanyaan
+  lanjutan berkonteks lolos scope guard; prompt natural; output chat maks 1024 token; balasan
+  Gemini dicatat ke knowledge retention + contribution registry.
+- `/api/openrouter/chat`: memakai helper chat yang sama + menerima riwayat.
+- Mapping dashboard `/api/gemini/analyze` dan `/api/openrouter/analyze`: fallback lintas provider.
+- `/api/report/generate`: tidak lagi mengembalikan nama model/provider ke klien.
+- `/api/attachments/orphans`: dipindah sebelum `/:id` (sebelumnya tertimpa → 404).
+- `AiAssistantDrawer.tsx`: mengirim riwayat percakapan.
+- Dokumentasi baru: `AI_MODEL_AGENT_AUDIT.md`, `RENDER_ACTIVATION_GUIDE.md`.
+
+**Verifikasi:** `npx tsc --noEmit` bersih; `npm test` exit 0 (23 suite, 0 FAIL);
+`npm run build` OK; smoke lokal production: health 200, orphans 200, scope 422, identitas RIVAL.AI.
+Uji live Gemini/OpenRouter belum dijalankan (key Gemini belum ada).
+
+**NEXT EXACT ACTION:** ikuti `RENDER_ACTIVATION_GUIDE.md` — isi env di Render, redeploy,
+lalu jalankan verifikasi §5 dengan data sintetis. Backlog lain tetap di `AI_MODEL_AGENT_AUDIT.md` §7.
 
 ---
 

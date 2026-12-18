@@ -171,7 +171,7 @@ export function recordAnalysisResult(analysis: any, meta?: { model?: string; raw
   });
 }
 
-export function storeRawResponse(raw: string, meta?: { model?: string; source?: string; inputHash?: string }): string {
+export function storeRawResponse(raw: string, meta?: { model?: string; source?: 'openrouter' | 'gemini'; inputHash?: string }): string {
   return addRawResponse(raw, meta);
 }
 

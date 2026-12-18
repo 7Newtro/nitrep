@@ -47,7 +47,7 @@ export type RiskLevel = 'low' | 'medium' | 'high';
 export type ValidationStatus = 'unverified' | 'auto_validated' | 'approved' | 'rejected';
 
 export interface KnowledgeProvenance {
-  source: 'openrouter' | 'user' | 'parser' | 'historical' | 'system';
+  source: 'openrouter' | 'gemini' | 'user' | 'parser' | 'historical' | 'system';
   model?: string;
   rawResponseId?: string;
   inputHash?: string;
@@ -127,7 +127,7 @@ function isCriticalFact(content: string): boolean {
 // RAW AI RESPONSE
 // -------------------------------------------------------------
 
-export function addRawResponse(raw: string, meta: { model?: string; source?: string; inputHash?: string } = {}): string {
+export function addRawResponse(raw: string, meta: { model?: string; source?: 'openrouter' | 'gemini'; inputHash?: string } = {}): string {
   const base = loadBase();
   const id = newId('RAW');
   const entry: KnowledgeEntry = {
@@ -138,7 +138,7 @@ export function addRawResponse(raw: string, meta: { model?: string; source?: str
     content: raw,
     riskLevel: 'low',
     provenance: {
-      source: 'openrouter',
+      source: meta.source || 'openrouter',
       model: meta.model,
       inputHash: meta.inputHash,
       createdAt: new Date().toISOString()

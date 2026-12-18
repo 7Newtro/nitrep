@@ -45,7 +45,7 @@ const DEFAULT_BASE_URL = 'https://openrouter.ai';
 const DEFAULT_MODEL = 'openrouter/auto';
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_INPUT_CHARS = 20_000;
-const DEFAULT_MAX_OUTPUT_TOKENS = 400;
+const DEFAULT_MAX_OUTPUT_TOKENS = 1024;
 const DEFAULT_MAX_RETRIES = 1;
 
 function numEnv(name: string, fallback: number): number {

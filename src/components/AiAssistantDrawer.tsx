@@ -72,10 +72,16 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
         nextFocus: reportState.nextFocus
       };
 
+      // Kirim riwayat percakapan terakhir agar pertanyaan lanjutan dipahami.
+      const history = messages.slice(-8).map(m => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        content: m.text.slice(0, 1500)
+      }));
+
       const res = await fetch('/api/gemini/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q, reportSummary })
+        body: JSON.stringify({ question: q, reportSummary, history })
       });
 
       const data = await res.json();

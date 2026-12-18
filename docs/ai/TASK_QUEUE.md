@@ -10,6 +10,12 @@ Prioritas: **P0** critical · **P1** high · **P2** normal · **P3** polish
 
 ## BACKLOG
 
+### AI-003 · P0 · DONE (2026-12-18)
+**Title:** Chat natural lintas provider (Gemini → OpenRouter → deterministik) + audit AI/agent
+**Description:** Memperbaiki chat yang selalu jatuh ke template deterministik saat Gemini mati; menambah riwayat percakapan 8 turn; mengizinkan pertanyaan lanjutan berkonteks; prompt natural; output chat 1024 token; fallback lintas provider untuk dashboard mapping; balasan Gemini tercatat di knowledge/contribution registry; route orphans diperbaiki; nama model tidak dikirim di `/api/report/generate`. Panduan Render & audit lengkap ditulis.
+**Files:** `server/gemini.ts`, `server/openrouter.ts`, `server.ts`, `server/knowledgeRetention.ts`, `server/aiBrain.ts`, `src/components/AiAssistantDrawer.tsx`, `docs/ai/{AI_MODEL_AGENT_AUDIT,RENDER_ACTIVATION_GUIDE,CHANGELOG,CURRENT_STATE,TASK_QUEUE,DEBUG_LOG,DEFECT_REGISTER}.md`, `.env.example`
+**Acceptance:** tsc bersih; `npm test` exit 0; build OK; smoke lokal lolos; panduan Render lengkap tanpa secret. — **DIPENUHI (offline; live menunggu env Render)**
+
 ### B1-001 · P0 · DONE (2026-12-11)
 **Title:** Hapus data karangan dari fallback chat AI
 **Description:** `server.ts` `generateDeterministicAnswer` mengembalikan angka literal (solar 10.800 L, suhu 19.5 °C, CCTV 16/16, PFE 1200 mA) tanpa membaca laporan. Diganti `server/deterministicAnswer.ts` yang hanya menjawab dari `reportSummary`; `modelUsed` dihapus dari API + UI; pesan error jaringan netral. Test `tests/ai-fallback-integrity.test.ts` (45 assert) mengunci: tanpa laporan → tanpa angka; nilai hanya dari laporan; tidak ada literal lama.
