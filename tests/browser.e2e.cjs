@@ -123,8 +123,8 @@ async function readState(page) {
 
     await generate(page, 'MMR panas.');
     st = await readState(page);
-    // V2 Req #50: REQUIRES CONTEXT kini DEBUG-ONLY (di luar node export)
-    check('"MMR panas." -> REQUIRES CONTEXT di debug layer', /REQUIRES CONTEXT/i.test(st.debugBanner) || /REQUIRES CONTEXT/i.test(st.text));
+    // Banner REQUIRES CONTEXT / AMBIGUOUS INPUT disembunyikan dari UI (data internal tetap ada).
+    check('"MMR panas." -> banner REQUIRES CONTEXT tidak tampil', !/REQUIRES CONTEXT/i.test(st.debugBanner) && !/REQUIRES CONTEXT/i.test(st.text));
     check('"MMR panas." -> tanpa angka karangan', !/\b30\s*°C\b/.test(st.text));
     check('V2: dashboard (node export) BERSIH dari banner debug', !/REQUIRES CONTEXT|AMBIGUOUS INPUT/i.test(st.text));
 

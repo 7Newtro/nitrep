@@ -407,26 +407,6 @@ export const VisualDashboard: React.FC<VisualDashboardProps> = ({
         document.getElementById('debug-banner-root') || document.body
       )}
 
-      {isParsed && (state.requiresContext?.length ?? 0) > 0 && _createPortal(
-        <div className="debug-overlay-banner bg-amber-50 border border-amber-300 rounded-lg px-3 py-2 mb-2 text-xs text-amber-900">
-          <div className="font-extrabold uppercase tracking-wide mb-1 flex items-center space-x-1.5">
-            <Info className="w-3.5 h-3.5" />
-            <span>REQUIRES CONTEXT / AMBIGUOUS INPUT ({state.requiresContext!.length})</span>
-          </div>
-          <ul className="list-disc list-inside space-y-0.5">
-            {state.requiresContext!.map((rc, i) => (
-              <li key={i}>
-                <span className="italic">"{rc.segment}"</span> — {rc.message}
-              </li>
-            ))}
-          </ul>
-          <span className="text-[11px] text-amber-700 block mt-1">
-            Sistem tidak mengarang nilai untuk input ambigu. Tambahkan site/ruangan/nilai lalu generate ulang.
-          </span>
-        </div>,
-        document.getElementById('debug-banner-root') || document.body
-      )}
-
       {/* Empty State Banner (Jika belum ada laporan yang dimuat) */}
       {!isParsed && (
         <div className="bg-slate-100 border-2 border-dashed border-slate-300 rounded-lg p-3 mb-4 text-center text-xs text-slate-600 flex items-center justify-center space-x-2">
