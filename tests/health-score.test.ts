@@ -40,6 +40,21 @@ const crit = computeHealthScore({ parameters: [
 ok('critical -> 50', crit.overall === 50);
 ok('alarm count 1', crit.counts.alarm === 1);
 
+// alarm ACTIVE pada parameter NORMAL harus 0 (methodology: ALARM=0)
+const alarmNormal = computeHealthScore({ parameters: [
+  { dataQuality: 'VALID', operational: 'NORMAL', alarmState: 'ACTIVE' },
+  { dataQuality: 'VALID', operational: 'NORMAL', alarmState: null }
+] });
+ok('alarm ACTIVE on NORMAL contributes 0 -> 50', alarmNormal.overall === 50);
+const alarmLegacy = computeHealthScore({ parameters: [
+  { dataQuality: 'VALID', operational: 'NORMAL', alarmState: 'ALARM' }
+] });
+ok('alarm ALARM (legacy) contributes 0', alarmLegacy.overall === 0);
+const unknownCond = computeHealthScore({ parameters: [
+  { dataQuality: 'VALID', operational: null, alarmState: null }
+] });
+ok('valid unknown condition -> neutral 50', unknownCond.overall === 50);
+
 // empty
 const empty = computeHealthScore({ parameters: [] });
 ok('empty -> INSUFFICIENT_DATA', empty.status === 'INSUFFICIENT_DATA' && empty.overall === null);

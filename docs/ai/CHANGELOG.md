@@ -5,6 +5,39 @@
 
 ---
 
+## 2026-12-30 · AUDIT-001 · Audit penuh: rumus health score, mapping dinamis, PDF, keamanan server, dependency
+
+**Files:** `src/health/healthScore.ts`, `server/aiBrain.ts`, `server/identity.ts`,
+`server.ts`, `src/App.tsx`, `src/utils/dashboardMapping.ts`,
+`src/parser/validation/reportStateValidator.ts`, `src/export/exportEngine.ts`,
+`src/export/htmlExport.ts`, `src/components/AiAssistantDrawer.tsx`,
+`tests/{health-score,rival-identity,dashboard-mapping}.test.ts`, `tests/view-check.cjs`,
+`package.json`, `package-lock.json`, `docs/ai/AUDIT_2026-12-30_FULL.md` (**BARU**).
+
+**Changed:** (1) health score: alarm ACTIVE/ALARM = 0 (sebelumnya NORMAL+ACTIVE = 50);
+(2) `aiBrain.getBrainContext` `require()` ESM diganti import statis agar contributions terbaca;
+(3) dynamic sections dari modal review mapping diterapkan ke dashboard;
+(4) typo "terlalu panas" → "terlalu panjang";
+(5) sanitasi key proto/constructor/prototype pada JSON tempelan;
+(6) PDF A4 JPEG 0,92 + alias gambar → 44 MB menjadi ±1,4 MB;
+(7) escape HTML judul & CSS custom background di standalone HTML;
+(8) header keamanan dasar, API 404 JSON, parser 8 MB khusus `/api/attachments`, `gate()` Turnstile di endpoint tulis/AI;
+(9) cue identitas `provider`/`based on` dipersempit agar obrolan umum tidak salah blokir;
+(10) drawer AI menampilkan `error` server;
+(11) 4 suite test yatim masuk `npm test` (27 suite, 1011 PASS);
+(12) `view-check.cjs` disesuaikan kontrak UI terbaru;
+(13) `npm audit fix` (19 → 0 kerentanan).
+
+**Why:** Audit penuh atas permintaan user — verifikasi rumus vs kode, bug nyata
+(health score, dynamic sections, ESM require), risiko keamanan, ukuran PDF, dan
+kebersihan test/dependency.
+
+**Test:** `npx tsc --noEmit` CLEAN; `npm test` exit 0 (**27 suite, 1011 PASS / 0 FAIL**);
+`npm run build` OK; `npm audit` 0; QA browser lokal view-check 11 OK, mobile 6 PASS,
+QA-001 19 PASS (PDF 1.404.053 byte); unggah 2,3 MB 200. Live belum di-deploy.
+
+---
+
 ## 2026-12-18 · AI-004 · Obrolan umum diizinkan, topik rahasia sistem tetap diblokir
 
 **Files:**

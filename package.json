@@ -37,8 +37,12 @@
     "test:health-score": "tsx tests/health-score.test.ts",
     "test:ai-contribution-registry": "tsx tests/ai-contribution-registry.test.ts",
     "test:ai-brain": "tsx tests/ai-brain.test.ts",
+    "test:dashboard-mapping": "tsx tests/dashboard-mapping.test.ts",
+    "test:document-understanding": "tsx tests/document-understanding.test.ts",
+    "test:duse-semantic": "tsx tests/duse-semantic-cases.test.ts",
+    "test:report-generator": "tsx tests/report-generator.test.ts",
     "test:data-storage": "tsx tests/data-storage.test.ts",
-    "test": "npm run test:validation && npm run test:fixture && npm run test:semantic && npm run test:semantic2 && npm run test:real && npm run test:golden && npm run test:golden-alpro && npm run test:v2 && npm run test:master && npm run test:gemini-hardening && npm run test:ai-fallback && npm run test:rate-limit && npm run test:regressions && npm run test:message-intelligence && npm run test:data-storage && npm run test:openrouter && npm run test:identity && npm run test:knowledge-retention && npm run test:status-standard && npm run test:alarm-engine && npm run test:health-score && npm run test:ai-contribution-registry && npm run test:ai-brain"
+    "test": "npm run test:validation && npm run test:fixture && npm run test:semantic && npm run test:semantic2 && npm run test:real && npm run test:golden && npm run test:golden-alpro && npm run test:v2 && npm run test:master && npm run test:gemini-hardening && npm run test:ai-fallback && npm run test:rate-limit && npm run test:regressions && npm run test:message-intelligence && npm run test:data-storage && npm run test:openrouter && npm run test:identity && npm run test:knowledge-retention && npm run test:status-standard && npm run test:alarm-engine && npm run test:health-score && npm run test:ai-contribution-registry && npm run test:ai-brain && npm run test:dashboard-mapping && npm run test:document-understanding && npm run test:duse-semantic && npm run test:report-generator"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

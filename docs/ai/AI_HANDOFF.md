@@ -4,7 +4,12 @@
 > Gemini CLI, Codex, VS Code Copilot, manusia).** Baca file ini dulu.
 > Repository = single source of truth. JANGAN mengandalkan chat history sesi sebelumnya.
 
-Tanggal dokumen: **2026-10-13**
+Tanggal dokumen: **2026-10-13** (pembaruan terakhir: **2026-12-30**, AUDIT-001)
+
+> **UPDATE 2026-12-30:** audit penuh terbaru ada di **`docs/ai/AUDIT_2026-12-30_FULL.md`**.
+> Baca §8 "Petunjuk lintas AI" di sana sebelum bekerja. Kondisi terbaru ada di
+> `CURRENT_STATE.md` bagian AUDIT-001. Baseline: **27 suite, 1011 PASS / 0 FAIL**.
+> Perbaikan audit ada di working tree dan **belum di-push/deploy**.
 
 ---
 

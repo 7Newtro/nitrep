@@ -3,7 +3,10 @@
 > Project ini TIDAK bergantung pada memory satu CLI. Semua konteks permanen ada
 > di repository. Bekerja di Freebuff, Claude Code, Gemini CLI, Codex, VS Code,
 > terminal biasa — semua memakai prosedur yang sama.
-> Terakhir diperbarui: 2026-10-04
+> Terakhir diperbarui: 2026-12-30 (audit penuh AUDIT-001)
+
+> **Baru mulai?** Baca `docs/ai/AUDIT_2026-12-30_FULL.md` §8 "Petunjuk lintas AI" dulu.
+> Baseline sehat terbaru: **27 suite test, 1011 PASS / 0 FAIL** (bukan 456).
 
 ---
 
@@ -41,12 +44,16 @@ Peta cepat: arsitektur → `docs/ai/PROJECT_ARCHITECTURE.md`; keputusan lama →
 ```bash
 npx tsc --noEmit
 npm run test:semantic2          # test Improvement 2 (input wajib)
-for t in validation fixture semantic semantic2 real golden golden-alpro v2 master; do
-  npm run test:$t
-done
+npm test                        # 27 suite sekaligus, exit code nyata
+npm run build
 ```
 
-Sehat = 456 PASS / 0 FAIL. **Wajib hijau sebelum mengklaim selesai.**
+Sehat = **27 suite, 1011 PASS / 0 FAIL**, `tsc` bersih, `npm audit` 0 kerentanan.
+**Wajib hijau sebelum mengklaim selesai.**
+
+QA browser (butuh Chrome + server lokal `:3000`):
+`node tests/view-check.cjs` (11 OK), `node tests/mobile-375-check.cjs` (6 PASS),
+`node tests/qa001-ui-export.cjs` (19 PASS; PDF A4 ±1,4 MB).
 
 ## 4. CONTINUE DARI CHECKPOINT
 
@@ -104,6 +111,14 @@ kalimat jelas. Dokumen ≠ source code — cukup yang bermakna.
 - Secret tidak pernah masuk doc/commit/log/export.
 - Golden test mengunci perilaku — gagal = regresi, perbaiki kodenya, jangan
   longgarkan asersi tanpa alasan requirement.
+- ESM: jangan `require()` di `server/*.ts`; pakai import statis.
+- Identitas: cue luas (`provider`, `based on`) pernah memblokir chat umum — uji
+  pasangan positif+negatif di `tests/rival-identity.test.ts` setiap menambah cue.
+- Health score: alarm ACTIVE/ALARM = 0; jangan dihitung netral 50.
+- PDF: tetap JPEG + alias gambar (hindari 44 MB lagi).
+- Body limit: parser 8 MB `/api/attachments` wajib sebelum parser global 1 MB.
+- Keamanan server: header dasar, API 404 JSON, `gate()` di endpoint tulis.
+- Setelah `npm audit fix`: jalankan tsc + `npm test` + build.
 
 ## 8. GIT
 

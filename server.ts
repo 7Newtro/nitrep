@@ -212,6 +212,18 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 // yang ditambahkan proxy — bukan nilai yang bisa dipalsukan klien.
 app.set('trust proxy', 1);
 
+// Header keamanan dasar (tanpa dependency baru; CSP ketat belum dipasang karena
+// aplikasi memakai inline style/script dari Vite).
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+// Lampiran boleh sampai batas ATTACHMENT_MAX_BYTES (default 5 MB); base64 ~33% lebih besar.
+app.use('/api/attachments', express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '1mb' })); // laporan teks cukup 1MB — batasi request
 
 // Inisialisasi Gemini & OpenRouter (keamanan: hanya server-side; tanpa key → graceful lokal)
@@ -455,6 +467,7 @@ app.post('/api/semantic/interpret', aiGlobalRateLimit, aiEndpointRateLimit, asyn
  * Body: { inputText: string, dashboard: object }
  */
 app.post('/api/knowledge/save', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { inputText, dashboard } = req.body || {};
   if (typeof inputText !== 'string' || !inputText.trim()) {
     return res.status(400).json({ error: 'inputText wajib string non-kosong.' });
@@ -597,6 +610,7 @@ app.post('/api/openrouter/analyze', aiGlobalRateLimit, aiEndpointRateLimit, asyn
 // -------------------------------------------------------------
 
 app.post('/api/knowledge/propose', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { content, kind, riskLevel, tags, rawResponseId } = req.body || {};
   if (typeof content !== 'string' || !content.trim()) {
     return res.status(400).json({ error: 'content wajib string non-kosong.' });
@@ -606,6 +620,7 @@ app.post('/api/knowledge/propose', aiGlobalRateLimit, aiEndpointRateLimit, async
 });
 
 app.post('/api/knowledge/validate', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { id, approved, reason, validator } = req.body || {};
   if (typeof id !== 'string') return res.status(400).json({ error: 'id wajib string.' });
   const ok = validateKnowledge(id, { approved: !!approved, reason, validator });
@@ -614,6 +629,7 @@ app.post('/api/knowledge/validate', aiGlobalRateLimit, aiEndpointRateLimit, asyn
 });
 
 app.post('/api/knowledge/reject', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { id, reason } = req.body || {};
   if (typeof id !== 'string') return res.status(400).json({ error: 'id wajib string.' });
   const ok = rejectKnowledge(id, typeof reason === 'string' ? reason : 'rejected');
@@ -622,6 +638,7 @@ app.post('/api/knowledge/reject', aiGlobalRateLimit, aiEndpointRateLimit, async 
 });
 
 app.post('/api/knowledge/promote', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { id, evidence } = req.body || {};
   if (typeof id !== 'string') return res.status(400).json({ error: 'id wajib string.' });
   const ok = promoteToOperationalFact(id, typeof evidence === 'string' ? evidence : '');
@@ -630,6 +647,7 @@ app.post('/api/knowledge/promote', aiGlobalRateLimit, aiEndpointRateLimit, async
 });
 
 app.post('/api/knowledge/correction', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { content, context } = req.body || {};
   if (typeof content !== 'string' || !content.trim()) {
     return res.status(400).json({ error: 'content wajib string non-kosong.' });
@@ -671,6 +689,7 @@ app.get('/api/ai/contributions/get', aiGlobalRateLimit, async (req: Request, res
 });
 
 app.post('/api/ai/contributions/feedback', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { id, feedback } = req.body || {};
   if (typeof id !== 'string' || typeof feedback !== 'string') return res.status(400).json({ error: 'id & feedback wajib.' });
   const { recordUserFeedback } = await import('./server/aiContributionRegistry');
@@ -690,6 +709,7 @@ app.get('/api/knowledge/relevant', aiGlobalRateLimit, async (req: Request, res: 
 // -------------------------------------------------------------
 
 app.post('/api/ai/brain/understand', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { text, context } = req.body || {};
   if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'text wajib string non-kosong.' });
   try {
@@ -701,6 +721,7 @@ app.post('/api/ai/brain/understand', aiGlobalRateLimit, aiEndpointRateLimit, asy
 });
 
 app.post('/api/brain/understand', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { text, context } = req.body || {};
   if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'text wajib string non-kosong.' });
   const understanding = aiBrain.understandReport(text, context);
@@ -708,6 +729,7 @@ app.post('/api/brain/understand', aiGlobalRateLimit, aiEndpointRateLimit, async 
 });
 
 app.post('/api/ai/brain/cycle', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { text, context } = req.body || {};
   if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'text wajib string non-kosong.' });
   try {
@@ -720,6 +742,7 @@ app.post('/api/ai/brain/cycle', aiGlobalRateLimit, aiEndpointRateLimit, async (r
 });
 
 app.post('/api/brain/cycle', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { text, context } = req.body || {};
   if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'text wajib string non-kosong.' });
   const result = aiBrain.runBrainCycle(text, context);
@@ -745,6 +768,7 @@ app.get('/api/ai/brain/context', aiGlobalRateLimit, async (req: Request, res: Re
 });
 
 app.post('/api/ai/brain/learn', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { text, understanding, meta } = req.body || {};
   if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'text wajib string non-kosong.' });
   const u = understanding || aiBrain.understandReport(text);
@@ -753,6 +777,7 @@ app.post('/api/ai/brain/learn', aiGlobalRateLimit, aiEndpointRateLimit, async (r
 });
 
 app.post('/api/ai/brain/correction', aiGlobalRateLimit, aiEndpointRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { content, context } = req.body || {};
   if (typeof content !== 'string' || !content.trim()) return res.status(400).json({ error: 'content wajib string non-kosong.' });
   const id = aiBrain.recordCorrection(content, context);
@@ -831,6 +856,7 @@ app.get('/api/reports/:id', aiGlobalRateLimit, async (req: Request, res: Respons
 });
 
 app.post('/api/reports', aiGlobalRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { report, force } = req.body || {};
   const target = report || req.body;
   const result = upsertReport(target, { force: !!force });
@@ -846,6 +872,7 @@ app.get('/api/attachments/types', aiGlobalRateLimit, async (req: Request, res: R
 });
 
 app.post('/api/attachments', aiGlobalRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const { filename, mimeType, data } = req.body || {};
   if (!filename || !mimeType || !data) return res.status(400).json({ error: 'filename, mimeType, data wajib.' });
   const result = saveAttachment({ filename: String(filename), mimeType: String(mimeType), dataBase64: String(data) });
@@ -879,11 +906,17 @@ app.get('/api/attachments/:id', aiGlobalRateLimit, async (req: Request, res: Res
 });
 
 app.delete('/api/attachments/:id', aiGlobalRateLimit, async (req: Request, res: Response) => {
+  if (!(await gate(req, res))) return;
   const id = String(req.params.id);
   if (!/^[a-f0-9]{24}$/.test(id)) return res.status(400).json({ error: 'ID attachment tidak valid.' });
   const ok = deleteAttachment(id);
   if (!ok) return res.status(404).json({ error: 'Attachment tidak ditemukan.' });
   return res.json({ ok: true, id });
+});
+
+// API tidak dikenal -> 404 JSON (jangan jatuh ke index.html SPA).
+app.use('/api', (req: Request, res: Response) => {
+  res.status(404).json({ error: 'Endpoint API tidak ditemukan.' });
 });
 
 // Vite Middleware / Static Files Serving

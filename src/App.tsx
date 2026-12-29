@@ -36,7 +36,7 @@ import { decideAiAssist } from './services/aiGap';
 import { runSemanticPipeline, PIPELINE_STAGE_LABELS, PIPELINE_READY_STAGE } from './services/semanticPipeline';
 import { describeKnowledgeGraph } from './parser/semantic/knowledgeGraph';
 import { recomputeThresholdStatuses, collectManualStatusPaths } from './parser/rules/thresholdReactive';
-import { validateDestinationPath, validateValueForPath, applyDashboardMapping } from './utils/dashboardMapping';
+import { validateDestinationPath, validateValueForPath, applyDashboardMapping, applyDynamicSections } from './utils/dashboardMapping';
 import { DashboardMappingReviewModal } from './components/DashboardMappingReviewModal';
 import { loadUserPreferences, saveUserPreferences } from './utils/userPreferences';
 import { syncRawReportText } from './utils/rawReportSync';
@@ -240,7 +240,7 @@ export function App() {
 
     if (rawInputText.length > MAX_INPUT_LENGTH) {
       setReportState(createEmptyReportState());
-      showNotification('Input terlalu panas (maks 100.000 karakter).');
+      showNotification('Input terlalu panjang (maks 100.000 karakter).');
       return;
     }
 
@@ -320,9 +320,18 @@ export function App() {
 
   const handleApplyDashboardMapping = (fields: any[], dynamicSections?: any[]) => {
     const { applied, rejected, state } = applyDashboardMapping(reportState, fields);
-    setReportState(state);
+    const secRes = applyDynamicSections(state, dynamicSections || []);
+    setReportState(secRes.state);
+    setEditedPaths(prev => {
+      const next = { ...prev };
+      for (const f of fields || []) {
+        if (f?.destinationPath) next[String(f.destinationPath)] = true;
+      }
+      return next;
+    });
+    setHasManualEdits(prev => prev || applied > 0);
     setIsMappingModalOpen(false);
-    showNotification(`Mapping diterapkan: ${applied} field, ${rejected} ditolak.`);
+    showNotification(`Mapping diterapkan: ${applied} field, ${rejected} ditolak, ${secRes.applied} dynamic section.`);
   };
 
   const handleRejectMapping = () => {

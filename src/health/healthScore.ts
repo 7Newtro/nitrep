@@ -47,7 +47,8 @@ export interface HealthScoreResult {
 }
 
 const METHODOLOGY =
-  'Health score = rata-rata kontribusi parameter VALID (NORMAL=100, WARNING=60, CRITICAL/ALARM=0). ' +
+  'Health score = rata-rata kontribusi parameter VALID (NORMAL=100, WARNING=60, CRITICAL/ALARM=0, kondisi valid tak diketahui=50). ' +
+  'Alarm ACTIVE/ALARM selalu 0 berapa pun kondisi operasionalnya. ' +
   'Parameter NO_DATA/STALE/INVALID/UNKNOWN tidak dihitung sebagai NORMAL dan tidak masuk numerator, ' +
   'tetapi menurunkan coverage. Coverage = valid/total. ' +
   'Coverage < 0.5 -> INSUFFICIENT_DATA (overall null). ' +
@@ -91,9 +92,10 @@ export function computeHealthScore(input: HealthScoreInput): HealthScoreResult {
   for (const p of params) {
     if (p.dataQuality !== 'VALID') continue;
     n++;
-    if (p.operational === 'NORMAL' && !(p.alarmState === 'ACTIVE')) sum += 100;
+    const alarmOn = p.alarmState === 'ACTIVE' || p.alarmState === 'ALARM';
+    if (alarmOn || p.operational === 'CRITICAL') sum += 0;
+    else if (p.operational === 'NORMAL') sum += 100;
     else if (p.operational === 'WARNING') sum += 60;
-    else if (p.operational === 'CRITICAL') sum += 0;
     else sum += 50; // valid tapi kondisi tidak diketahui -> netral
   }
   const overall = n === 0 ? null : Math.round(sum / n);

@@ -30,8 +30,11 @@ console.log('Chrome:', CHROME);
 
   await check('Dashboard ter-render (badge/kartu)', async () => (await page.evaluate(() => document.body.innerText.includes('SEA-US') || document.body.innerText.includes('PFE'))));
   await check('Next Fokus editorial 01/02', async () => (await page.evaluate(() => /01\s|02\s/.test(document.body.innerText) && /NEXT FOKUS/i.test(document.body.innerText))));
-  await check('Exception/Temuan panel', async () => (await page.evaluate(() => /EXCEPTION|TEMUAN/i.test(document.body.innerText))));
-  await check('Debugger collapsible ada', async () => (await page.evaluate(() => /RAW REPORT DEBUGGER/i.test(document.body.innerText))));
+  await check('Panel Kesimpulan & Next Focus ada', async () => (await page.evaluate(() => /KESIMPULAN & NEXT FOCUS/i.test(document.body.innerText))));
+  // UI hardening 2026-12-14: debugger internal & panel exception sengaja dihapus
+  // dari UI publik; yang dicek = tidak ada kebocoran trace internal di layar.
+  await check('Trace internal tidak tampil di UI', async () => (await page.evaluate(() => !/RAW REPORT DEBUGGER|REQUIRES_CONTEXT|UNMATCHED =/i.test(document.body.innerText))));
+  await check('Tombol AI Analyst tersedia', async () => (await page.evaluate(() => [...document.querySelectorAll('button')].some(b => /AI Analyst/i.test(b.textContent || '')))));
   await check('Dirty state pill (Saved)', async () => (await page.evaluate(() => /Unsaved|Saving|Saved/i.test(document.body.innerText))));
   await check('Tema control ada', async () => (await page.evaluate(() => /DARK_INDUSTRIAL|THEME|Tema/i.test(document.body.innerText))));
 

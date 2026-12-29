@@ -12,7 +12,8 @@ export const KNOWN_ROOT_KEYS = new Set([
   'siteCondition', 'bbmGenset', 'bmhSecurity', 'onDuty', 'conclusion', 'nextFocus',
   'evidences', 'visibility', 'subseaFault', 'executiveFocus', 'sessionMetadata',
   'documentContext', 'semanticObservations', 'thirdPartyActivity', 'requiresContext',
-  'unmatchedSegments', 'sectionCoverage', 'structureWarnings', 'conflicts'
+  'unmatchedSegments', 'sectionCoverage', 'structureWarnings', 'conflicts',
+  'dynamicSections'
 ]);
 
 export const NUMERIC_LEAF_SUFFIXES = new Set([
@@ -102,4 +103,26 @@ export function applyDashboardMapping(state: any, approvedFields: any[]): { appl
     if (res.ok) { applied += 1; cur = res.state; } else { rejected += 1; }
   }
   return { applied, rejected, state: cur };
+}
+
+/**
+ * Gabungkan dynamicSections yang disetujui operator dari modal review mapping.
+ * Section dengan id/sectionId yang sama diganti; section baru ditambahkan.
+ */
+export function applyDynamicSections(state: any, sections: any[]): { applied: number; state: any } {
+  const list = Array.isArray(sections) ? sections.filter(s => s && typeof s === 'object') : [];
+  if (list.length === 0) return { applied: 0, state };
+  const next = JSON.parse(JSON.stringify(state));
+  const merged = Array.isArray(next.dynamicSections) ? [...next.dynamicSections] : [];
+  let applied = 0;
+  for (const sec of list) {
+    const id = String(sec.sectionId || sec.id || sec.title || '').trim();
+    if (!id) continue;
+    const key = (x: any) => String(x?.sectionId || x?.id || x?.title || '').trim();
+    const idx = merged.findIndex(x => key(x) === id);
+    if (idx >= 0) merged[idx] = sec; else merged.push(sec);
+    applied += 1;
+  }
+  next.dynamicSections = merged;
+  return { applied, state: next };
 }

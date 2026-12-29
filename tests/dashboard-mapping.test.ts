@@ -10,8 +10,10 @@ import {
   validateDestinationPath,
   validateValueForPath,
   applyFieldToState,
-  applyDashboardMapping
+  applyDashboardMapping,
+  applyDynamicSections
 } from '../src/utils/dashboardMapping';
+import { sanitizeReportState } from '../src/parser/validation/reportStateValidator';
 
 let passed = 0;
 let failed = 0;
@@ -187,6 +189,25 @@ check('roots include metadata', KNOWN_ROOT_KEYS.has('metadata'));
 
 // Dangerous traversal via array index negative
 check('negative index rejected', validateDestinationPath('siteCondition.-1.temperatureC') === null);
+
+// 17. Dynamic sections dari modal review ikut diterapkan (tidak hilang)
+{
+  const state: any = createEmptyReportState();
+  const sec1 = { sectionId: 'sec-1', title: 'Catatan Tambahan', items: [] };
+  const r1 = applyDynamicSections(state, [sec1]);
+  check('17. dynamic section ditambahkan', r1.applied === 1 && r1.state.dynamicSections.length === 1);
+  const r2 = applyDynamicSections(r1.state, [{ ...sec1, title: 'Catatan Revisi' }, { sectionId: 'sec-2', title: 'Lain' }]);
+  check('17b. section id sama diganti, section baru ditambah', r2.applied === 2 && r2.state.dynamicSections.length === 2 && r2.state.dynamicSections[0].title === 'Catatan Revisi');
+  check('17c. tanpa section = state tidak berubah', applyDynamicSections(state, []).applied === 0);
+}
+
+// 18. JSON input berkey proto tidak mencemari prototype
+{
+  const polluted = JSON.parse('{"__proto__":{"polluted":true},"isParsed":true}');
+  const st: any = sanitizeReportState(polluted);
+  check('18. __proto__ tidak mencemari prototype', ({} as any).polluted === undefined && (st as any).polluted === undefined);
+  check('18b. key berbahaya dibuang dari state', !Object.prototype.hasOwnProperty.call(st, '__proto__') || st.__proto__ === Object.prototype);
+}
 
 console.log(`\n===========================================`);
 console.log(`DASHBOARD MAPPING UNIT TESTS: ${passed} PASS, ${failed} FAIL`);

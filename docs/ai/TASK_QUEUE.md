@@ -10,6 +10,42 @@ Prioritas: **P0** critical · **P1** high · **P2** normal · **P3** polish
 
 ## BACKLOG
 
+### AUDIT-001 · P0 · DONE LOKAL (verifikasi hanya; tidak mengubah logika bisnis lain) (2026-12-30)
+**Title:** Audit penuh file/folder, rumus, browser, dan situs live + perbaikan temuan
+**Description:** Laporan `docs/ai/AUDIT_2026-12-30_FULL.md`. Perbaikan: health score alarm = 0; `aiBrain` import statis; dynamic sections mapping diterapkan; sanitasi key proto; PDF A4 1,4 MB; escape HTML export; header keamanan + API 404 JSON + body lampiran 8 MB + `gate()` endpoint tulis; cue `provider`/`based on` dipersempit; drawer menampilkan error; 4 suite test masuk `npm test`; `view-check.cjs` diperbarui; `npm audit fix` 0 kerentanan.
+**Files:** lihat CHANGELOG 2026-12-30.
+**Acceptance:** tsc 0; 27 suite 1011 PASS; build OK; QA browser hijau; audit 0. — **DIPENUHI LOKAL; BELUM PUSH/DEPLOY**
+
+### AUD-101 · P1 · TODO
+**Title:** Autentikasi/RBAC dan kebijakan retensi data server
+**Description:** Endpoint baca/tulis (`/api/reports`, `/api/knowledge/*`, `/api/ai/contributions*`, `/api/attachments` POST/DELETE, `/api/ai/brain/*`) terbuka tanpa auth (hanya rate limit). Putuskan API key/reverse-proxy auth/RBAC + batas retensi `knowledge_retention.json` dan redaksi `/api/knowledge/save`. Butuh keputusan user.
+**Files:** `server.ts`, `server/security.ts`, `server/knowledgeRetention.ts`, `docs/ai/DEPLOYMENT_GUIDE.md`.
+**Acceptance:** akses tanpa kredensial ditolak; data tidak bocor; test regresi hijau.
+
+### AUD-102 · P2 · TODO
+**Title:** Budget timeout chat + pembersihan timer
+**Description:** Live chat umum bisa 61,7 dtk karena timeout Gemini 60 dtk (min env) sebelum fallback; `Promise.race` tidak `clearTimeout` saat sukses (`chatAnswer`, `geminiDashboardMap`). Pakai AbortSignal/clearTimeout dan budget chat lebih pendek; verifikasi live terhadap model primer.
+**Files:** `server/gemini.ts`, `server.ts`.
+**Acceptance:** jawaban live < 30 dtk; fallback tetap bekerja; test hijau.
+
+### AUD-103 · P2 · TODO
+**Title:** Leaf allow-list `destinationPath` (A-008) + fallback OpenRouter untuk `/api/gemini/extract` (A-009)
+**Description:** Validasi leaf & bentuk array/objek per path kanonikal; fallback extract ke OpenRouter bila Gemini gagal.
+**Files:** `src/utils/dashboardMapping.ts`, `server.ts`, `server/gemini.ts`, `tests/dashboard-mapping.test.ts`.
+**Acceptance:** path non-kanonik ditolak; extract tetap jalan saat Gemini mati; suite hijau.
+
+### AUD-104 · P2 · TODO
+**Title:** Pisahkan `unmatchedSegments` dari baris terpakai + atomic JSON store
+**Description:** Sample ALPRO melaporkan 136 unmatched walau semua terpahami; pisahkan/beri nama field yang benar. `knowledgeStore`, `knowledgeRetention`, `aiContributionRegistry` tulis langsung (bukan temp+rename).
+**Files:** `src/parser/masterParser.ts`, `server/*Store.ts`, `server/knowledgeRetention.ts`, `server/aiContributionRegistry.ts`.
+**Acceptance:** jumlah unmatched mencerminkan baris tak terpakai; tulis JSON atomik; test hijau.
+
+### AUD-105 · P3 · TODO
+**Title:** Sinkronkan dokumen drift, PUE, dan hapus modul mati (DEAD-001)
+**Description:** Perbaiki `docs/handover/*`, `AI_HANDOFF.md`, README (debugger, PUE, 456 PASS), putuskan PUE di dashboard atau hapus klaim; hapus modul tanpa importer.
+**Files:** `docs/**`, `README.md`, modul DEAD-001.
+**Acceptance:** dokumen cocok dengan UI/kontrak; grep importer 0 untuk modul dihapus; suite hijau.
+
 ### AI-003 · P0 · DONE (2026-12-18)
 **Title:** Chat natural lintas provider (Gemini → OpenRouter → deterministik) + audit AI/agent
 **Description:** Memperbaiki chat yang selalu jatuh ke template deterministik saat Gemini mati; menambah riwayat percakapan 8 turn; mengizinkan pertanyaan lanjutan berkonteks; prompt natural; output chat 1024 token; fallback lintas provider untuk dashboard mapping; balasan Gemini tercatat di knowledge/contribution registry; route orphans diperbaiki; nama model tidak dikirim di `/api/report/generate`. Panduan Render & audit lengkap ditulis.

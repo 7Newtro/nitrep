@@ -89,7 +89,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
       const aiMsg: Message = {
         id: `a-${Date.now()}`,
         sender: 'assistant',
-        text: data.reply || 'Maaf, tidak ada tanggapan yang dihasilkan.',
+        text: data.reply || data.error || 'Maaf, tidak ada tanggapan yang dihasilkan.',
         timestamp: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
       };
 

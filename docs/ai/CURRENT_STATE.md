@@ -2,7 +2,43 @@
 
 > **File paling penting.** Baca ini untuk tahu apa yang harus dilakukan.
 > Update SETIAP akhir sesi dan SETIAP checkpoint milestone.
-> Terakhir diperbarui: **2026-12-18** (AI-003 — chat natural lintas provider + audit AI/agent)
+> Terakhir diperbarui: **2026-12-30** (AUDIT-001 — audit penuh file, rumus, browser, live)
+
+---
+
+## AUDIT-001 (2026-12-30) — AUDIT PENUH: TEMUAN & PERBAIKAN (LOKAL, BELUM PUSH/DEPLOY)
+
+**Laporan lengkap:** `docs/ai/AUDIT_2026-12-30_FULL.md` (metode, bukti live/browser,
+verifikasi rumus, backlog, petunjuk lintas AI).
+
+**Kondisi live (commit `590861c`):** v1.2.0 sehat; Gemini+OpenRouter aktif; UI tanpa
+console error; generate sample benar; chat identitas + umum normal; mobile 375 tanpa
+overflow. Kekurangan live: tanpa header keamanan, `/api/*` tak dikenal → 200 HTML,
+chat umum bisa 61,7 dtk, entri knowledge/contributions publik tanpa auth.
+
+**Diperbaiki di working tree (belum commit/push):**
+- AUD-001 health score: alarm ACTIVE/ALARM = 0 (sebelumnya NORMAL+ACTIVE = 50).
+- AUD-002 `aiBrain.getBrainContext`: `require()` ESM → import statis (contributions tak pernah masuk).
+- AUD-003 mapping modal: `dynamicSections` kini diterapkan (`applyDynamicSections`).
+- AUD-004 typo "terlalu panas" → "terlalu panjang".
+- AUD-005 `sanitizeReportState` buang key proto/constructor/prototype.
+- AUD-006 PDF A4 44 MB → 1,4 MB (JPEG 0,92 + alias gambar).
+- AUD-007 escape HTML di `htmlExport` (title + custom background style).
+- AUD-008 header keamanan dasar, API 404 JSON, parser 8 MB `/api/attachments`, `gate()` di endpoint tulis.
+- AUD-009 cue identitas `provider`/`based on` dipersempit (obrolan umum tidak salah blokir).
+- AUD-010 drawer AI menampilkan `error` server.
+- AUD-011 4 suite test yatim masuk `npm test` → **27 suite / 1011 PASS / 0 FAIL**.
+- AUD-012 `tests/view-check.cjs` disesuaikan UI terbaru (11 OK, JS errors NONE).
+- AUD-013 `npm audit fix` → 0 kerentanan (vite 8.4.6, express 4.22.3).
+
+**Verifikasi lokal:** tsc 0; build OK; `npm test` exit 0 (27 suite, 1011 PASS);
+oxlint 0 error; QA browser lokal view-check 11 OK, mobile 6 PASS, QA-001 19 PASS
+(PDF 1.404.053 byte); unggah lampiran 2,3 MB 200; `/api/nope` 404 JSON; header keamanan ada.
+
+**NEXT EXACT ACTION:** minta izin user untuk commit + push ke `main` dan `master`
+(Render auto-deploy dari `master`), lalu verifikasi live ulang. Keputusan user yang
+menunggu: autentikasi/RBAC + retensi data server; budget timeout chat; kebijakan cue
+teknologi umum.
 
 ---
 

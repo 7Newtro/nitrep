@@ -42,6 +42,10 @@ export function exportFullStandaloneHtml(
     inlinedStyles += s.innerHTML + '\n';
   });
 
+  const escHtml = (v: unknown) => String(v ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const safeCss = (v: string) => String(v || '').replace(/<\/style/gi, '<\\/style');
   const reportDateStr = state.metadata.reportDayDate.replace(/[^a-zA-Z0-9]/g, '_');
   const actualFilename = filename || `Telin_NIT_Daily_Report_${reportDateStr || 'Standalone'}.html`;
 
@@ -71,7 +75,7 @@ export function exportFullStandaloneHtml(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${state.metadata.reportTitle} ${state.metadata.subTitle} - ${state.metadata.reportDayDate}</title>
+  <title>${escHtml(state.metadata.reportTitle)} ${escHtml(state.metadata.subTitle)} - ${escHtml(state.metadata.reportDayDate)}</title>
   <style>
     /* Inlined application CSS */
     ${inlinedStyles}
@@ -160,9 +164,9 @@ export function exportFullStandaloneHtml(
     ${clonedDashboard.outerHTML}
   </div>
   ${hasCustomBg ? `<style>#telin-visual-dashboard {
-    background-image: ${liveBgImage} !important;
-    background-size: ${liveBgSize || 'cover'} !important;
-    background-position: ${liveBgPosition || 'center'} !important;
+    background-image: ${safeCss(liveBgImage)} !important;
+    background-size: ${safeCss(liveBgSize) || 'cover'} !important;
+    background-position: ${safeCss(liveBgPosition) || 'center'} !important;
   }</style>` : ''}
 
   <script>

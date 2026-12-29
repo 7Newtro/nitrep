@@ -79,7 +79,9 @@ export async function exportDashboardA4Pdf(
   const node = document.getElementById(elementId);
   if (!node) throw new Error(`Elemen dengan ID "${elementId}" tidak ditemukan.`);
 
-  const dataUrl = await toPng(node, { quality: 0.95, pixelRatio: 2, backgroundColor: '#ffffff' });
+  // EXP-002: JPEG (bukan PNG lossless) + alias gambar yang sama dipakai ulang
+  // di setiap halaman supaya PDF tidak menyimpan gambar penuh berulang kali.
+  const dataUrl = await toJpeg(node, { quality: 0.92, pixelRatio: 2, backgroundColor: '#ffffff' });
 
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = pdf.internal.pageSize.getWidth();
@@ -94,12 +96,13 @@ export async function exportDashboardA4Pdf(
 
   let heightLeft = imgHeight;
   let position = 0;
-  pdf.addImage(dataUrl, 'PNG', 0, position, imgWidth, imgHeight);
+  const imgAlias = 'nitrepDashboardA4';
+  pdf.addImage(dataUrl, 'JPEG', 0, position, imgWidth, imgHeight, imgAlias, 'FAST');
   heightLeft -= pageHeight;
   while (heightLeft > 0) {
     position -= pageHeight;
     pdf.addPage();
-    pdf.addImage(dataUrl, 'PNG', 0, position, imgWidth, imgHeight);
+    pdf.addImage(dataUrl, 'JPEG', 0, position, imgWidth, imgHeight, imgAlias, 'FAST');
     heightLeft -= pageHeight;
   }
   pdf.save(filename);

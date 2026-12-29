@@ -42,6 +42,9 @@ ok('cara sistem dibangun terdeteksi', isIdentityQuestion('bagaimana sistem diban
 ok('obrolan umum tidak terdeteksi', !isIdentityQuestion('halo apa kabar'));
 ok('pertanyaan umum teknologi tidak terdeteksi', !isIdentityQuestion('jelaskan teknologi 5G'));
 ok('resep tidak terdeteksi', !isIdentityQuestion('resep nasi goreng'));
+ok('provider internet umum tidak terdeteksi', !isIdentityQuestion('Provider internet apa yang bagus untuk rumah?'));
+ok('based on umum tidak terdeteksi', !isIdentityQuestion('Resep kopi based on susu oat'));
+ok('provider AI tetap terdeteksi', isIdentityQuestion('Siapa provider AI kamu?'));
 
 console.log('# Sanitasi output');
 process.env.OPENAI_API_KEY = 'sk-TESTSECRETVALUE1234567890';

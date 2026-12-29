@@ -148,8 +148,8 @@ export function isIdentityQuestion(text: string): boolean {
     // Model/agen/provider AI.
     'model apa', 'model apa yang', 'model yang digunakan', 'pakai model', 'memakai model',
     'model di balik', 'model kamu', 'model anda', 'model ai', 'model bahasa',
-    'provider', 'provider apa', 'vendor ai', 'agen ai', 'agent ai', 'ai agent',
-    'what model', 'underlying model', 'based on', 'didasarkan',
+    'provider ai', 'ai provider', 'model provider', 'nama provider', 'vendor ai', 'agen ai', 'agent ai', 'ai agent',
+    'what model', 'underlying model', 'based on what', 'what are you based on', 'based on model', 'based on which model', 'didasarkan pada model', 'model dasar',
     'chatgpt', 'openai', 'gpt', 'gemini', 'openrouter', 'claude', 'anthropic',
     'deepseek', 'llama', 'mistral', 'qwen', 'copilot', 'vertex ai',
     'dibuat menggunakan apa', 'pakai teknologi', 'menggunakan teknologi', 'teknologi apa yang digunakan',

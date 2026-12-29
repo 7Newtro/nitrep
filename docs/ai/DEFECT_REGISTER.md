@@ -1,5 +1,25 @@
 # DEFECT_REGISTER.md — Iteration 2
 
+## Audit 2026-12-30 — AUDIT-001 (full audit)
+Fixed:
+- AUD-001 (P1): health score menghitung NORMAL+alarm ACTIVE = 50 dan mengabaikan alarm `ALARM`; metodologi menyatakan CRITICAL/ALARM=0. Fixed: alarm ACTIVE/ALARM = 0, kondisi valid tak diketahui = 50 (didokumentasikan). Files: src/health/healthScore.ts, tests/health-score.test.ts.
+- AUD-002 (P1): `aiBrain.getBrainContext` memakai `require()` di ESM → contributions selalu `[]`. Fixed: import statis `listContributions`. Files: server/aiBrain.ts.
+- AUD-003 (P1): `handleApplyDashboardMapping` mengabaikan `dynamicSections` dari modal review mapping. Fixed: `applyDynamicSections` diterapkan ke state. Files: src/App.tsx, src/utils/dashboardMapping.ts, tests/dashboard-mapping.test.ts.
+- AUD-004 (P3): typo "Input terlalu panas" → "terlalu panjang". Files: src/App.tsx.
+- AUD-005 (P2): `sanitizeReportState` menyalin key `__proto__`/`constructor`/`prototype`. Fixed: key dibuang. Files: src/parser/validation/reportStateValidator.ts.
+- AUD-006 (P2/EXP-002): PDF A4 44 MB (PNG + embed ulang tiap halaman). Fixed: JPEG 0,92 + alias gambar → 1,4 MB. Files: src/export/exportEngine.ts.
+- AUD-007 (P2): title & CSS custom background di standalone HTML tidak di-escape. Fixed: escape HTML + safeCss. Files: src/export/htmlExport.ts.
+- AUD-008 (P1): tanpa header keamanan; `/api/*` tak dikenal 200 HTML; body limit 1 MB membuat lampiran 5 MB mustahil; sebagian endpoint tulis belum lewat `gate()`. Fixed: header dasar, API 404 JSON, parser 8 MB `/api/attachments`, `gate()` di endpoint tulis/AI. Files: server.ts.
+- AUD-009 (P2): cue `provider`/`based on` memblokir obrolan umum. Fixed: dipersempit. Files: server/identity.ts, tests/rival-identity.test.ts.
+- AUD-010 (P3): drawer AI mengabaikan `error` server. Fixed: tampilkan `data.reply || data.error`. Files: src/components/AiAssistantDrawer.tsx.
+- AUD-011 (P2): 4 suite test yatim tidak dijalankan `npm test`. Fixed: 4 script ditambahkan ke agregat (27 suite, 1011 PASS). Files: package.json.
+- AUD-012 (P2): `tests/view-check.cjs` usang (mengharap debugger/exception panel yang dihapus di 9d57629). Fixed: ekspektasi disesuaikan. Files: tests/view-check.cjs.
+- AUD-013 (P1): 19 advisory dependency (prod 5). Fixed: `npm audit fix` → 0. Files: package-lock.json.
+
+Outstanding (see AUDIT_2026-12-30_FULL.md §7): auth/RBAC, retensi data, budget timeout chat, A-008 leaf allow-list, A-009 extract fallback, unmatchedSegments naming, atomic JSON store, CSP, doc drift/PUE, DEAD-001.
+
+## Iteration 2
+
 ## Fixed this iteration
 - D-006 (P1): Period split in segmentReportText broke "R. SEA-US" (single-letter abbreviation) and dropped site binding. Fixed: split on period only when not preceded by 'R' (room abbreviation). Files: naturalLanguageExtractor.ts.
 - D-007 (P1): Temperature value picked entity number (Rectifier 1 → 1) when no unit. Fixed: strip entity-number tokens before fallback extraction. Files: naturalLanguageExtractor.ts.

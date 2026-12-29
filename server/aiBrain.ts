@@ -32,7 +32,7 @@ import { retrieveSimilarExamples, appendKnowledgeExample, listKnowledgeExamples 
 import { extractFactsFromText } from '../src/parser/semantic/naturalLanguageExtractor';
 import { processMessage, classifyIntent, classifyDomains, classifyPrimaryDomain } from '../src/parser/semantic/messageIntelligence';
 import { containsIdentityLeak } from './identity';
-import { recordContribution } from './aiContributionRegistry';
+import { recordContribution, listContributions } from './aiContributionRegistry';
 
 export interface BrainUnderstanding {
   text: string;
@@ -184,7 +184,6 @@ export function getBrainContext(query: string): BrainContext {
   const examples = retrieveSimilarExamples(query, 3);
   let contributions: any[] = [];
   try {
-    const { listContributions } = require('./aiContributionRegistry');
     contributions = listContributions().slice(-5);
   } catch {
     contributions = [];
