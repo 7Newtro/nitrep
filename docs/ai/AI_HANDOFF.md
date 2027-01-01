@@ -10,6 +10,9 @@ Tanggal dokumen: **2026-10-13** (pembaruan terakhir: **2026-12-30**, AUDIT-001)
 > Baca §8 "Petunjuk lintas AI" di sana sebelum bekerja. Kondisi terbaru ada di
 > `CURRENT_STATE.md` bagian AUDIT-001. Baseline: **27 suite, 1011 PASS / 0 FAIL**.
 > Perbaikan audit ada di working tree dan **belum di-push/deploy**.
+>
+> **UPDATE 2027-01-01:** audit RAW REPORT INPUT ada di **`docs/ai/RAW_INPUT_FULL_AUDIT.md`**.
+> Baca bagian "Petunjuk lintas AI" di sana sebelum mengubah alur input → generate → dashboard.
 
 ---
 

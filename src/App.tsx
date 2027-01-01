@@ -91,6 +91,7 @@ export function App() {
   })();
   const [reportState, setReportState] = useState<CanonicalReportState>(initialReportState);
   const [rawInputText, setRawInputText] = useState<string>(initialPrefs.rawInputText ?? '');
+  const [rawExpanded, setRawExpanded] = useState<boolean>(false);
   const [isMapping, setIsMapping] = useState(false);
   const [mappingResult, setMappingResult] = useState<any>(null);
   const [isMappingModalOpen, setIsMappingModalOpen] = useState(false);
@@ -101,11 +102,16 @@ export function App() {
     const el = rawInputRef.current;
     if (!el) return;
     el.style.height = 'auto';
+    if (rawExpanded) {
+      el.style.height = `${Math.max(el.scrollHeight, 240)}px`;
+      el.style.overflowY = 'hidden';
+      return;
+    }
     const maxH = Math.min(window.innerHeight * 0.8, 900);
     const next = Math.min(el.scrollHeight, maxH);
     el.style.height = `${Math.max(next, 240)}px`;
     el.style.overflowY = el.scrollHeight > maxH ? 'auto' : 'hidden';
-  }, [rawInputText]);
+  }, [rawInputText, rawExpanded]);
   
   // Customization & Controls States
   // V27 (Req #12): dashboard hasil generate LANGSUNG editable tanpa pindah mode —
@@ -209,6 +215,9 @@ export function App() {
   };
 
   const handleGenerateDashboard = async () => {
+    // Tampilkan awal laporan lagi setelah operator menekan Generate, agar isi
+    // RAW REPORT INPUT tidak terlihat hanya bagian bawah karena posisi scroll.
+    if (rawInputRef.current) rawInputRef.current.scrollTop = 0;
     // Lapisan parser/validasi JSON: jika input adalah JSON valid, parse langsung
     // dengan fallback empty-state bila data kosong/invalid.
     const jsonState = tryParseJsonReport(rawInputText);
@@ -675,8 +684,24 @@ export function App() {
             value={rawInputText}
             onChange={e => setRawInputText(e.target.value)}
             placeholder="Paste teks laporan harian operasional di sini... (Contoh: DAILY REPORT Perangkat & ALPRO, SEA-US Davao Line 1 TX +13,2 dBm RX +2,6 dBm, PFE SEA-US Current -1200 mA, Suhu NMS Kauditan 19 °C, Solar 10800 L... atau Laporan Security saja...)"
-            className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50/50 resize-none overflow-y-auto max-h-[45vh] lg:max-h-[80vh]"
+            className="w-full p-3 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50/50 resize-none overflow-y-auto"
+            style={{ maxHeight: rawExpanded ? 'none' : '80vh' }}
           />
+          <div className="flex flex-wrap items-center justify-between gap-1 mt-1.5 text-[10px] text-slate-500">
+            <span>
+              {rawInputText.length} karakter · {rawInputText ? rawInputText.split(/\r?\n/).length : 0} baris
+              {!rawExpanded && rawInputText.length > 1500 ? ' · scroll di dalam kotak untuk melihat seluruh isi' : ''}
+            </span>
+            {rawInputText.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => setRawExpanded(v => !v)}
+                className="text-[10px] font-bold text-sky-700 hover:text-sky-900 underline underline-offset-2"
+              >
+                {rawExpanded ? 'Perkecil tampilan' : 'Tampilkan semua'}
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
 

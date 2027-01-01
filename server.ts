@@ -925,9 +925,22 @@ app.use('/api', (req: Request, res: Response) => {
 async function startServer() {
   if (process.env.NODE_ENV === 'production') {
     // Mode produksi: sajikan berkas dari dist/
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    // index.html tidak boleh di-cache lama agar browser selalu mengambil bundle
+    // terbaru setelah deploy (aset ber-hash tetap aman di-cache).
+    const distDir = path.resolve(__dirname, 'dist');
+    const noStoreIndex = (res: Response) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    };
+    app.use(express.static(distDir, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) noStoreIndex(res);
+      }
+    }));
     app.get('*', (req: Request, res: Response) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      noStoreIndex(res);
+      res.sendFile(path.resolve(distDir, 'index.html'));
     });
   } else {
     // Mode development: pasang Vite middleware
